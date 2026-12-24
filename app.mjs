@@ -84,7 +84,7 @@ function detail(game){
   const title=el('div','game-overview-text');
   const heading=headingParts(game.title);
   const h=el('h2','detail-title',heading.title);h.id='detail-game-title';h.title=game.title;
-  title.append(el('p','eyebrow accent','Bibliothèque'),h);
+  title.append(h);
   if(heading.edition)title.append(el('p','detail-edition',heading.edition));
   const tagNames=game.tags.map(t=>termMap().get(t)).filter(Boolean);
   const chips=el('div','tags');
@@ -136,8 +136,8 @@ function detail(game){
   let previewRequested=false,previewGeneration=0;
   previewDisclosure.addEventListener('toggle',()=>{
     if(!still())return;
-    if(previewDisclosure.open&&!previewRequested){previewRequested=true;const request=++previewGeneration;renderPreview(previewBody,game,()=>still()&&previewDisclosure.open&&request===previewGeneration);}
-    if(!previewDisclosure.open){previewGeneration++;for(const video of previewBody.querySelectorAll('video'))video.pause();if(!previewBody.querySelector('.animated-preview')){previewRequested=false;previewBody.replaceChildren();}}
+    if(previewDisclosure.open&&!previewRequested){previewRequested=true;const request=++previewGeneration;renderPreview(previewBody,game,()=>still()&&previewDisclosure.open&&request===previewGeneration).then(()=>{if(still()&&previewDisclosure.open&&request===previewGeneration&&!previewBody.childNodes.length)previewBody.append(el('p','muted','Aperçu animé indisponible.'));});}
+    if(!previewDisclosure.open){previewGeneration++;for(const video of previewBody.querySelectorAll('video'))video.pause();if(previewBody.querySelector('img')||!previewBody.querySelector('.animated-preview')){previewRequested=false;previewBody.replaceChildren();}}
   });
   gallery.append(galleryHeading,galleryBody,previewDisclosure);mainColumn.append(gallery);
 
@@ -160,7 +160,7 @@ function detail(game){
   sourceStats.append(el('summary','','Voir les compteurs d’origine'));
   const originalStatsBody=el('div','original-stats-body');sourceStats.append(originalStatsBody);
   popularity.append(sourceNumbers,steamNumbers,sourceStats);
-  sideColumn.append(popularity);
+  sideColumn.prepend(popularity);
   function updatePopularityVisibility(){popularity.hidden=sourceNumbers.hidden&&steamNumbers.hidden&&sourceStats.hidden;}
   function statBlock(box,label,values,caption){
     box.hidden=false;box.replaceChildren(el('div','detail-stat-label',label));
