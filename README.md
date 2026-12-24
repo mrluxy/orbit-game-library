@@ -13,8 +13,8 @@ Ouvrir http://localhost:8000. Les modules ES nécessitent un serveur HTTP(S). Au
 - Grille et liste, recherche de titres, genre/tag, tri et pagination côté API.
 - Favoris et préférences dans localStorage (liés à la source) ; cache borné à 25 requêtes.
 - Statistiques de publication et taxonomie, pas des téléchargements ni des jeux uniques.
-- Noms et index seulement via `_fields`; pas de lecture du corps des articles, d'URL de téléchargement ou de médias tiers. Cartes graphiques originales générées en CSS.
-- Fiche d'information : liens de recherche vers des boutiques officielles et recherche facultative de correspondances Wikidata (CC0 ; l'utilisateur vérifie la bonne entité). Les dates de la source ne sont pas assimilées à une date de sortie.
+- Métadonnées strictement bornées via `_fields`. Pour les illustrations, les articles de la page courante sont analysés dans un modèle HTML inerte uniquement pour repérer les URL HTTPS d'images admissibles (liste d'hôtes restreinte) ; aucune copie de l'article, aucun lien de téléchargement, aucun fichier de jeu. Les illustrations sont chargées directement depuis leur hôte et restent soumises aux droits des ayants droit. Carte graphique de remplacement si indisponible.
+- Fiche d'information : liens de recherche vers des boutiques officielles et recherche de correspondances Wikidata (CC0 ; l'utilisateur vérifie la bonne entité en cas d'ambiguïté), développeurs/éditeurs/genres/plateformes et résumé introductif Wikipédia avec attribution CC BY-SA. Les dates de la source ne sont pas assimilées à une date de sortie.
 - Rafraîchissement manuel et à l'ouverture, aucune moisson périodique ni requête de fond. Les résultats peuvent changer entre deux pages.
 
 ## Tests et déploiement
