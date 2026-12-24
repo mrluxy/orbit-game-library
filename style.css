@@ -231,3 +231,9 @@ body:has(#detail[open]){overflow:hidden}
 .upcoming-content{min-width:0;display:grid;gap:5px}
 .upcoming-content .news-title{font-size:15px;margin:0}
 .upcoming-source{color:var(--accent);white-space:normal}
+
+.upcoming-badge{position:absolute;top:10px;left:10px;z-index:3;background:#171426e8;border:1px solid #b4a1f966;border-radius:6px;color:#e5dcff;font-size:10px;font-weight:650;padding:4px 7px;letter-spacing:.02em}
+.upcoming-game-card .poster.has-cover .cover-image{object-fit:cover;background:#15141f}
+.upcoming-detail-badge{display:inline-block;margin:7px 0;color:var(--accent);font-size:12px;font-weight:650}
+.catalog.list .upcoming-game-card .card-info{padding-right:14px}
+.catalog.list .upcoming-game-card .upcoming-badge{top:3px;left:3px;font-size:8px;padding:2px 3px}

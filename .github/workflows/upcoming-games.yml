@@ -1,0 +1,46 @@
+name: Refresh upcoming game metadata
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/fetch_upcoming_games.py']
+  schedule:
+    - cron: '42 */6 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: upcoming-game-metadata
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: app
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: upcoming-games-data
+          path: data
+      - name: Validate metadata mapper
+        run: |
+          cd app
+          node --test upcoming.test.mjs upcoming-games.test.mjs
+          python3 -m unittest discover -s scripts -p 'test_fetch_upcoming_games.py'
+      - name: Refresh public game metadata (bounded requests)
+        run: python3 app/scripts/fetch_upcoming_games.py --output data/upcoming-games.json --max-titles 100
+      - name: Validate shared index
+        run: |
+          cd app
+          node --input-type=module -e 'import {validateUpcomingGames} from "./upcoming-games.mjs";import fs from "node:fs";const raw=JSON.parse(fs.readFileSync("../data/upcoming-games.json"));const valid=validateUpcomingGames(raw);if(Object.keys(raw.titles).length!==Object.keys(valid.titles).length)throw Error("Invalid index entry");console.log(Object.values(valid.titles).filter(x=>x.game).length,"matched titles");'
+      - name: Publish metadata only
+        run: |
+          cd data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add upcoming-games.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Refresh upcoming public game metadata"
+          git push origin HEAD:upcoming-games-data
