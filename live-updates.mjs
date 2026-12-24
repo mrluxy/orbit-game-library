@@ -13,7 +13,7 @@ export function feedDelta(previous,current){
   return {changed,added,updated};
 }
 export function canAutoUpdate({view,page,sort,modal,interacting,scrollY,loading}){
-  return ['all','recent'].includes(view)&&page===1&&sort==='date-desc'&&!modal&&!interacting&&!loading&&scrollY<=150;
+  return ['all','recent','news'].includes(view)&&page===1&&sort==='date-desc'&&!modal&&!interacting&&!loading&&scrollY<=150;
 }
 // Only active while visible/online. State changes abort old work and cannot duplicate timers.
 export function makeVisibleWatcher({read,onSnapshot,onState=()=>{},interval=LIVE_INTERVAL,now=Date.now,setTimer=setTimeout,clearTimer=clearTimeout}){

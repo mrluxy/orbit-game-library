@@ -213,3 +213,14 @@ body:has(#detail[open]){overflow:hidden}
 .live-news[hidden],.live-toggle[hidden]{display:none!important}
 .new-release-badge{position:absolute;top:10px;left:8px;z-index:3;font-size:10px;font-weight:750;color:#14251e;background:#8ce1c4;border-radius:5px;padding:4px 7px;box-shadow:0 2px 6px #0005}
 @media(max-width:650px){.topbar{height:auto;min-height:52px;padding:8px 0}.top-actions{gap:5px;flex-wrap:wrap;justify-content:flex-end}.live-toggle,.live-news{font-size:10px;padding:6px 7px;min-height:31px}.top-actions .connection{font-size:9px}.breadcrumb{min-width:0}}
+
+/* Editorial entries are distinct from playable titles. */
+.news-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px}
+.news-card{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:20px;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:13px}
+.news-meta{display:flex;flex-wrap:wrap;align-items:center;gap:7px 12px;font-size:12px;color:var(--muted)}
+.news-kind{font-size:10px;font-weight:700;letter-spacing:.045em;text-transform:uppercase;color:var(--accent)}
+.news-fresh{font-size:11px;color:var(--mint)}
+.news-title{font-size:17px;font-weight:650;line-height:1.4;margin:0 0 4px;overflow-wrap:anywhere}
+.news-link{font-size:12px;text-decoration:none;margin-top:auto}
+.filters{justify-content:flex-end}
+@media(max-width:650px){.news-catalog{grid-template-columns:minmax(0,1fr);gap:10px}.news-card{padding:16px}.news-title{font-size:15px}}

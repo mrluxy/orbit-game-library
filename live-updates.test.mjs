@@ -13,7 +13,7 @@ test('new entries appear once; revisions and removals update without false new e
 });
 test('never interrupts rankings, detail, search, scroll or other pages',()=>{
  const good={view:'all',page:1,sort:'date-desc',modal:false,interacting:false,scrollY:0,loading:false};
- assert.equal(canAutoUpdate(good),true);
+ assert.equal(canAutoUpdate(good),true);assert.equal(canAutoUpdate({...good,view:'news'}),true);
  for(const patch of [{sort:'source-completed-desc'},{modal:true},{page:2},{view:'favorites'},{interacting:true},{scrollY:500},{loading:true}])assert.equal(canAutoUpdate({...good,...patch}),false);
 });
 test('visible polling has one timer, cancels and ignores hidden or replaced results',async()=>{

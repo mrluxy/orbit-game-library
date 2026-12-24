@@ -39,3 +39,17 @@ test('a game description mentioning its studio is not confused with a studio ent
  const m=suggestGameMatch('Palworld',[{id:'Q42',label:'Palworld',description:'jeu vidéo développé par le studio Pocket Pair'},{id:'Q43',label:'Palworld',description:'studio de jeux vidéo'}]);
  assert.equal(m.selected.id,'Q42');
 });
+import {announcementCategoryIds,postIsNews,DEFAULT_SOURCE} from './catalog.mjs';
+test('news and games are complementary category views, metadata-only and paginated',()=>{
+ const cats=[{id:5,name:'Lossless Repack'},{id:1,name:'Uncategorized'},{id:46,name:'Updates Digest'}];
+ const ids=announcementCategoryIds(cats,DEFAULT_SOURCE);
+ assert.deepEqual(ids,[1,46]);assert.deepEqual(announcementCategoryIds([],DEFAULT_SOURCE),[1,46]);assert.deepEqual(announcementCategoryIds([],'https://example.com/wp-json/wp/v2'),[]);
+ const base=DEFAULT_SOURCE,news=new URL(queryPosts(base,{included:ids,newsOnly:true,page:2,search:'December'})).searchParams;
+ assert.equal(news.get('categories'),'1,46');assert.equal(news.get('categories_exclude'),null);assert.equal(news.get('page'),'2');assert.equal(news.get('search'),'December');assert.equal(news.get('_fields'),'id,title,date,modified,categories,tags,link');
+ const games=new URL(queryPosts(base,{excluded:ids})).searchParams;
+ assert.equal(games.get('categories_exclude'),'1,46');assert.equal(games.get('categories'),null);
+ const rows=[{id:1,title:'Example game',categories:[5],tags:[]},{id:2,title:'A Call for Donations',categories:[1],tags:[]},{id:3,title:'Updates Digest',categories:[46],tags:[]}];
+ const categories=new Map(cats.map(x=>[x.id,x.name]));
+ assert.equal(postIsNews(rows[1],categories),true);assert.equal(postIsNews(rows[0],categories),false);
+ assert.deepEqual(localFilter(rows,{categories,newsOnly:true}).map(x=>x.id),[2,3]);assert.deepEqual(localFilter(rows,{categories}).map(x=>x.id),[1]);
+});
