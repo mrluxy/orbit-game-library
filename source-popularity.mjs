@@ -45,3 +45,14 @@ export function sourcePopularityRows(snapshot,prefs,allowedIds=null,now=Date.now
     return c||Date.parse(y.observedAt)-Date.parse(x.observedAt)||a.title.localeCompare(b.title,'fr',{numeric:true})||a.id-b.id;
   });
 }
+
+// Rank across the entire currently eligible catalogue, before search, genres or pagination.
+export function sourceRankMap(snapshot,sort='source-completed-desc',categories=new Map(),now=Date.now()){
+  const ordered=sourcePopularityRows(snapshot,{sort,gamesOnly:true,categories},null,now);
+  return new Map(ordered.map((row,i)=>[row.id,{rank:i+1,total:ordered.length,modified:row.modified}]));
+}
+export function sourceGameRank(snapshot,game,sort='source-completed-desc',categories=new Map(),now=Date.now()){
+  if(!snapshot)return null;
+  const entry=sourceRankMap(snapshot,sort,categories,now).get(game.id);
+  return entry&&entry.modified===game.modified?{rank:entry.rank,total:entry.total}:null;
+}
