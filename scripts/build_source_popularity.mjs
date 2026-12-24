@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+import {buildSourceSnapshot,validateSourceSnapshot} from '../source-popularity.mjs';
+const [cataloguePath,cachePath,outputPath]=process.argv.slice(2);
+if(!cataloguePath||!cachePath||!outputPath)throw new Error('Usage: node scripts/build_source_popularity.mjs catalogue-cache.json local-stats.json source-popularity.json');
+const catalogue=JSON.parse(fs.readFileSync(cataloguePath,'utf8'));
+const cache=JSON.parse(fs.readFileSync(cachePath,'utf8'));
+const dates=Object.values(cache.records||{}).map(r=>Date.parse(r.checkedAt)).filter(Number.isFinite);
+const last=dates.length?new Date(Math.max(...dates)):new Date();
+const snapshot=validateSourceSnapshot(buildSourceSnapshot(catalogue.posts,cache,last));
+fs.writeFileSync(outputPath,JSON.stringify(snapshot)+'\n');
+console.log(snapshot.rows.length+' verified catalogue rows / '+snapshot.examined+' inspected / '+snapshot.catalogCount+' catalogue articles');
