@@ -206,3 +206,10 @@ body:has(#detail[open]){overflow:hidden}
 @media(max-width:650px){#detail .media-disclosure{margin-bottom:20px}#detail .media-disclosure[open] .preview-body{margin:0 0 9px}#detail .media-disclosure[open] summary{font-size:14px;color:#e5ddf6}#sort{max-width:100%;min-width:0}}
 
 .card-source-rank{color:#dacbff;font-weight:750}
+
+.live-toggle,.live-news{white-space:nowrap;min-height:32px;padding:6px 9px;border-radius:7px;line-height:1.2;font-size:11px;font-weight:650;border:1px solid #ffffff15;background:#252133;color:#aaa1ba}
+.live-toggle.live-on{color:#8ce1c4;border-color:#69d5b444;background:#19372d55}
+.live-news{color:#ddd1ff;background:#392c52;border-color:#8974bb}
+.live-news[hidden],.live-toggle[hidden]{display:none!important}
+.new-release-badge{position:absolute;top:10px;left:8px;z-index:3;font-size:10px;font-weight:750;color:#14251e;background:#8ce1c4;border-radius:5px;padding:4px 7px;box-shadow:0 2px 6px #0005}
+@media(max-width:650px){.topbar{height:auto;min-height:52px;padding:8px 0}.top-actions{gap:5px;flex-wrap:wrap;justify-content:flex-end}.live-toggle,.live-news{font-size:10px;padding:6px 7px;min-height:31px}.top-actions .connection{font-size:9px}.breadcrumb{min-width:0}}
