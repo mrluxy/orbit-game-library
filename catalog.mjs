@@ -46,3 +46,9 @@ export function headingParts(title){const full=decode(title);const base=lookupTi
 
 // Random still per detail opening, without immediate repeats when possible.
 export function pickBackdrop(pictures=[],previous=null,random=Math.random){const all=Array.from(new Map(pictures.filter(x=>x&&typeof x.full==='string'&&x.full).map(x=>[x.full,x])).values());if(!all.length)return null;const fresh=all.filter(x=>x.full!==previous);const candidates=fresh.length?fresh:all;return candidates[Math.min(candidates.length-1,Math.max(0,Math.floor(random()*candidates.length)))];}
+
+// The provider FAQ expressly allows display of its live statistics images on other sites.
+// Only normal user-initiated rendering; no auto fetching, OCR, proxy or tracker scraping.
+export function safePublishedStatsImage(value,source){
+  try{const u=new URL(value);if(source!==DEFAULT_SOURCE||u.protocol!=='https:'||u.host!=='torrent-stats.info'||u.username||u.password||u.hash||u.search||!/^\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+\.png$/.test(u.pathname))return null;return u.href;}catch{return null;}
+}

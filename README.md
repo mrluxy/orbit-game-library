@@ -52,3 +52,10 @@ La navigation reprend les principes de collections filtrables de [GOG Galaxy](ht
 ## Interface 0.4.5
 
 La capture d’arrière-plan est tirée au hasard à chaque ouverture d’une fiche. Si plusieurs captures sont disponibles, la précédente est exclue ; une fiche qui n’en a qu’une la conserve.
+
+### Popularité (0.5)
+
+- Deux tris globaux sur le **sous-ensemble classé**, joueurs Steam simultanés et pic 24 h, à partir du Top 100 mondial publié par [Steam](https://store.steampowered.com/charts/mostplayed). Le cache partagé expose la date, la couverture et les entrées correspondantes ; la pagination intervient **après** filtrage et tri. Une absence du Top 100 ou une correspondance incertaine n'est jamais un zéro.
+- Rapprochement conservateur par titre normalisé exact, sans correspondance approximative. GTA V Legacy et Enhanced restent distincts. Il s'agit de joueurs Steam, pas de ventes ni de téléchargements du catalogue.
+- Actualisation par GitHub Actions sur runner standard public, toutes les six heures ; un cache de métadonnées publiques est rafraîchi de manière incrémentale et réconcilié intégralement chaque semaine. Échec ou index incomplet : la publication conserve le dernier résultat. Le navigateur lit uniquement le petit JSON validé de la branche `popularity-data`, et conserve son dernier cache local.
+- Les compteurs d’origine sont consultables à la demande dans la fiche. Leur intégration se limite aux données autorisées, sans proxy ni requête aux trackers. Les mesures du catalogue et de Steam restent distinctes.
