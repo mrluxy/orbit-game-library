@@ -185,3 +185,16 @@
 
 #detail .detail-sidebar>.detail-popularity[hidden]+.detail-info{border-top:0;padding-top:8px}
 @media(max-width:650px){#detail .detail-sidebar>.detail-popularity[hidden]+.detail-info{border-top:1px solid #ffffff0e;padding-top:20px}}
+
+body:has(#detail[open]){overflow:hidden}
+#detail .favorite-short,#detail .synopsis-more{display:none}
+@media(max-width:650px){
+  #detail .cinematic{align-items:start;padding-top:100px}
+  #detail .cinematic .game-cover{align-self:start}
+  #detail .favorite-long{display:none}
+  #detail .favorite-short{display:inline}
+  #detail .game-header-actions{gap:6px}
+  #detail .game-header-actions .btn{min-height:40px;padding:7px 8px}
+  #detail .game-synopsis.synopsis-collapsible:not(.synopsis-expanded) .synopsis-copy{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+  #detail .synopsis-more{display:block;color:#c5b6f5;background:none;border:0;padding:7px 0;min-height:40px;font-size:12px;font-weight:650;cursor:pointer;text-align:left}
+}
