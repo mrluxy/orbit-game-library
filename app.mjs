@@ -92,7 +92,7 @@ function detail(game){
   if(tagNames.length>4){const extra=el('span','tag tag-count','+'+(tagNames.length-4));extra.title='Voir tous les tags dans les informations';chips.append(extra);}
   if(tagNames.length)title.append(chips);
   const fav=el('button','btn detail-favorite');fav.type='button';
-  function paintFavorite(){const saved=!!favorites[favoriteKey(game.id)];fav.textContent=saved?'♥ Dans les favoris':'♡ Ajouter aux favoris';fav.setAttribute('aria-pressed',String(saved));}
+  function paintFavorite(){const saved=!!favorites[favoriteKey(game.id)];fav.replaceChildren(el('span','favorite-long',saved?'♥ Dans les favoris':'♡ Ajouter aux favoris'),el('span','favorite-short',saved?'♥ Favori':'♡ Favori'));fav.setAttribute('aria-label',saved?'Retirer des favoris':'Ajouter aux favoris');fav.setAttribute('aria-pressed',String(saved));}
   paintFavorite();
   fav.addEventListener('click',()=>{toggleFav(game);paintFavorite();if(view!=='favorites')render();});
   const actions=el('div','game-header-actions'),origin=el('span','game-origin');
@@ -222,7 +222,7 @@ function detail(game){
   disclosures.append(publication,el('p','source-origin-note','Article #'+game.id+' · '+(activeSource===DEMO_SOURCE?'Mode démo':new URL(activeSource).hostname)+'. Les dates du catalogue ne sont pas la date de sortie du jeu. Informations encyclopédiques : Wikidata et Wikipédia.'));
   target.append(disclosures);
 
-  const showNoSynopsis=message=>synopsis.replaceChildren(el('p','muted',message));
+  const showNoSynopsis=message=>{synopsis.classList.remove('synopsis-collapsible','synopsis-expanded');synopsis.replaceChildren(el('p','muted',message));};
   function renderFacts(fields){
     facts.replaceChildren();
     for(const field of fields){const block=el('div','game-fact');block.append(el('dt','',field.label),el('dd','',field.value));facts.append(block);}
@@ -232,14 +232,20 @@ function detail(game){
   async function choose(item){
     const request=++matchGeneration;
     const valid=()=>still()&&request===matchGeneration;
-    synopsis.replaceChildren(el('p','muted','Chargement du synopsis…'));facts.replaceChildren();
+    synopsis.classList.remove('synopsis-collapsible','synopsis-expanded');synopsis.replaceChildren(el('p','muted','Chargement du synopsis…'));facts.replaceChildren();
     factState.hidden=false;factState.textContent='Chargement des informations…';provenance.replaceChildren();renderLinks();
     const a=el('a','','Wikidata · CC0 ↗');a.href='https://www.wikidata.org/wiki/'+item.id;a.target='_blank';a.rel='noopener noreferrer';
     provenance.append(a);
     const [summary,details]=await Promise.allSettled([wikiSynopsis(item.id),wikidataDetails(item.id)]);
     if(!valid())return;
     if(summary.status==='fulfilled'&&summary.value){
-      const v=summary.value;synopsis.replaceChildren(el('p','',v.text));
+      const v=summary.value;const copy=el('p','synopsis-copy',v.text);copy.id='detail-synopsis-copy';synopsis.replaceChildren(copy);
+      if(v.text.length>220){
+        synopsis.classList.add('synopsis-collapsible');synopsis.classList.remove('synopsis-expanded');
+        const more=el('button','synopsis-more','Lire la suite');more.type='button';more.setAttribute('aria-expanded','false');more.setAttribute('aria-controls',copy.id);
+        more.addEventListener('click',()=>{const expanded=synopsis.classList.toggle('synopsis-expanded');more.textContent=expanded?'Réduire':'Lire la suite';more.setAttribute('aria-expanded',String(expanded));});
+        synopsis.append(more);
+      }else synopsis.classList.remove('synopsis-collapsible','synopsis-expanded');
       const link=el('a','source-note','Wikipédia '+v.lang.toUpperCase()+' · CC BY-SA ↗');link.href=v.url;link.target='_blank';link.rel='noopener noreferrer';synopsis.append(link);
     }else showNoSynopsis('Aucun synopsis encyclopédique disponible pour cette fiche.');
     if(details.status==='fulfilled')renderFacts(details.value.fields);
