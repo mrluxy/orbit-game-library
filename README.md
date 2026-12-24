@@ -10,7 +10,7 @@ python -m http.server 8000
 
 Ouvrir http://localhost:8000. Les modules ES nécessitent un serveur HTTP(S). Aucun paquet, clé ou compte nécessaire. Le mode démo ne contacte pas la source de catalogue. L'interface permet de configurer une API publique REST WordPress dont l'utilisation est autorisée. La source est lue directement par le navigateur, sans cookies. Aucun proxy ou contournement de CORS. Si la source ne répond pas, l'app affiche le problème et un éventuel cache local identifié.
 
-- Grille et liste, recherche de titres, genre/tag, tri et pagination côté API.
+- Grille et liste, recherche de titres avec suggestions accessibles clavier, filtres de genres combinables ET/OU, tri et pagination côté API.
 - Favoris et préférences dans localStorage (liés à la source) ; cache borné à 25 requêtes.
 - Statistiques de publication et taxonomie, pas des téléchargements ni des jeux uniques.
 - Métadonnées strictement bornées via `_fields`. Pour les illustrations, les articles de la page courante sont analysés dans un modèle HTML inerte uniquement pour repérer les URL HTTPS d'images admissibles (liste d'hôtes restreinte) ; aucune copie de l'article, aucun lien de téléchargement, aucun fichier de jeu. Les illustrations sont chargées directement depuis leur hôte et restent soumises aux droits des ayants droit. Carte graphique de remplacement si indisponible.
@@ -25,3 +25,7 @@ node --check app.mjs
 ```
 
 Publier les fichiers statiques `index.html`, `style.css`, `catalog.mjs` et `app.mjs` sur un hébergement compatible. Les sources doivent autoriser les requêtes cross-origin et leur utilisation. Ce projet ne distribue aucun jeu ni fichier ou lien de téléchargement. Respecter les droits et conditions d'utilisation des sources. 
+
+## Interface 0.3
+
+La navigation reprend les principes de collections filtrables de [GOG Galaxy](https://www.gog.com/galaxy) ; les suggestions et les contrôles de révélation progressive suivent les idées des [Apple HIG Search fields](https://developer.apple.com/design/human-interface-guidelines/search-fields) et [Disclosure controls](https://developer.apple.com/design/human-interface-guidelines/disclosure-controls). La fiche affiche d’abord la jaquette, les tags, le synopsis et les données de jeu ; les liens de recherche et dates de publication sont dans un bloc replié. Les homonymes exigent un choix. Le mode ET utilise le vrai opérateur REST WordPress `tags[operator]=AND`.
