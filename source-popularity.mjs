@@ -1,6 +1,6 @@
 // Pure ranking and validation of local, explicitly authorized OCR observations.
 // Never guesses counts, requests trackers, or publishes raw images/identifiers.
-import {DEFAULT_SOURCE,parsePost,localFilter} from './catalog.mjs?v=5.1';
+import {DEFAULT_SOURCE,parsePost,localFilter} from './catalog.mjs?v=5.2';
 const HOUR=3600000,DAY=24*HOUR;
 export const HISTORICAL_MAX_AGE=14*DAY;
 export const ACTIVE_MAX_AGE=48*HOUR;

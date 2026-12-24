@@ -1,6 +1,6 @@
-import {PAGE_SIZE,DEFAULT_SOURCE,DEMO_SOURCE,validateSource,decode,normalize,parsePost,parseTerm,unique,queryPosts,localFilter,isAnnouncement,demoRows,tagsDemo,safeImageUrl,lookupTitle,sortTags,screenshotPair,storefrontLinks,publicGameLinks,safeMicrotrailer,inspectVideoOnlyWebm,sourceArticleUrl,headingParts,pickBackdrop,safePublishedStatsImage} from './catalog.mjs?v=5.1';
-import {DATA_URL,MAX_AGE_MS,validateSnapshot,popularityRows} from './popularity.mjs?v=5.1';
-import {validateSourceSnapshot,sourcePopularityRows,eligibleSourceRows} from './source-popularity.mjs?v=5.1';
+import {PAGE_SIZE,DEFAULT_SOURCE,DEMO_SOURCE,validateSource,decode,normalize,parsePost,parseTerm,unique,queryPosts,localFilter,isAnnouncement,demoRows,tagsDemo,safeImageUrl,lookupTitle,sortTags,screenshotPair,storefrontLinks,publicGameLinks,safeMicrotrailer,inspectVideoOnlyWebm,sourceArticleUrl,headingParts,pickBackdrop,safePublishedStatsImage} from './catalog.mjs?v=5.2';
+import {DATA_URL,MAX_AGE_MS,validateSnapshot,popularityRows} from './popularity.mjs?v=5.2';
+import {validateSourceSnapshot,sourcePopularityRows,eligibleSourceRows} from './source-popularity.mjs?v=5.2';
 const $=id=>document.getElementById(id); const fmt=new Intl.NumberFormat('fr-FR');
 const load=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('orbit.'+key))??fallback;}catch{return fallback;}};const save=(key,v)=>{try{localStorage.setItem('orbit.'+key,JSON.stringify(v));}catch{}};
 let source=load('source',DEFAULT_SOURCE);if(source!==DEMO_SOURCE){try{source=validateSource(source);}catch{source=DEMO_SOURCE;}}let view='all',mode=load('mode','grid')==='list'?'list':'grid',page=1,total=0,totalpages=1,tags=[],cats=[],allTotal=null,termTotal=null,rows=[],favorites=load('favorites',{}),generation=0,controller=null,timer=null,requestKey='',cached=false,loading=false; const coverUrls=new Map();let coverController=null,coverGeneration=0;let selectedGenres=new Set(),genreMode='and',suggestionRows=[],suggestionIndex=-1,suggestionQuery='',suggestionOpen=false;let detailGeneration=0;const mediaGallery=new Map(),previews=new Map(),verifiedPreviews=new Map(),articleUrls=new Map(),publishedStatsImages=new Map(),lastBackdropByGame=new Map();let viewerPictures=[],viewerIndex=0,viewerTitle='';let tagOrder=load('tagOrder','popular')==='alpha'?'alpha':'popular'; const favoriteKey=(id)=>`${source}|${id}`; const favoritesList=()=>Object.entries(favorites).filter(([k])=>k.startsWith(`${source}|`)).map(([,v])=>v);
@@ -59,18 +59,230 @@ function wikiDate(v){if(!v?.time)return '';const match=String(v.time).match(/^\+
 async function wikidataDetails(id){if(!/^Q\d+$/.test(id))throw new Error('Entité invalide');const entity=(await wikiEntities([id],'claims'))[id];const props=[['P577','Date de sortie'],['P178','Développeur'],['P123','Éditeur'],['P136','Genre'],['P400','Plateforme'],['P404','Mode de jeu']];const facts=props.map(([key,label])=>({label,values:(entity?.claims?.[key]??[]).filter(x=>x.rank!=='deprecated').slice(0,8).map(x=>x.mainsnak?.datavalue?.value).filter(Boolean)}));const ids=Array.from(new Set(facts.flatMap(x=>x.values.map(v=>v?.id).filter(x=>/^Q\d+$/.test(x||''))))).slice(0,45);const labels=ids.length?await wikiEntities(ids,'labels'):{};const fields=facts.map(f=>({label:f.label,value:Array.from(new Set(f.values.map(v=>v?.id?(labels[v.id]?.labels?.fr?.value||labels[v.id]?.labels?.en?.value||''):v?.time?wikiDate(v):typeof v==='string'?v:'').filter(Boolean))).join(' · ')})).filter(x=>x.value);const claims=(key)=>(entity?.claims?.[key]??[]).filter(x=>x.rank!=='deprecated').map(x=>x.mainsnak?.datavalue?.value).filter(x=>typeof x==='string');return {fields,steam:claims('P1733'),gog:claims('P2725')};}
 async function lookupGameCandidates(title){const url=new URL('https://www.wikidata.org/w/api.php');url.search=new URLSearchParams({action:'wbsearchentities',search:title,language:'fr',uselang:'fr',type:'item',limit:'8',format:'json',origin:'*'});const r=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(12000)});if(!r.ok)throw new Error(`HTTP ${r.status}`);const data=await r.json();return (data.search??[]).filter(x=>/^Q\d+$/.test(x.id)).slice(0,6);}
 const matchText=s=>normalize(s).replace(/[^a-z0-9]/g,'');
-function detail(game){closeSuggestions();const token=++detailGeneration;let matchGeneration=0;const still=()=>token===detailGeneration&&$('detail').open;const target=$('detail-content');target.replaceChildren();const head=el('div','game-overview cinematic');const backdrop=el('div','game-backdrop');backdrop.setAttribute('aria-hidden','true');head.append(backdrop);const cover=el('div','game-cover',game.title.split(/\s+/).slice(0,2).map(x=>x[0]??'').join('').toUpperCase());function paintCover(){const imgUrl=coverUrls.get(coverKey(game));if(!imgUrl||cover.querySelector('img')?.src===imgUrl)return;const img=el('img');img.alt='Illustration du jeu';img.referrerPolicy='no-referrer';img.src=imgUrl;img.addEventListener('error',()=>{img.remove();cover.textContent=game.title.split(/\s+/).slice(0,2).map(x=>x[0]??'').join('').toUpperCase();});cover.replaceChildren(img);}paintCover();const title=el('div','game-overview-text');const heading=headingParts(game.title);const h=el('h2','detail-title',heading.title);h.title=game.title;title.append(el('p','eyebrow accent','Bibliothèque / Jeu'),h);if(heading.edition)title.append(el('p','detail-edition',heading.edition));const chips=el('div','tags');for(const t of game.tags){const name=termMap().get(t);if(name)chips.append(el('span','tag',name));}title.append(chips);const fav=el('button','btn',favorites[favoriteKey(game.id)]?'♥ Retirer des favoris':'♡ Ajouter aux favoris');fav.addEventListener('click',()=>{toggleFav(game);fav.textContent=favorites[favoriteKey(game.id)]?'♥ Retirer des favoris':'♡ Ajouter aux favoris';if(view!=='favorites')render();});const actions=el('div','game-header-actions');actions.append(fav);const origin=el('span','game-origin');actions.append(origin);title.append(actions);head.append(cover,title);target.append(head);if(game.popularity){const p=game.popularity;const section=el('section','info-section');section.append(el('h2','','Popularité Steam'),el('p','muted',fmt.format(p.players)+' joueurs simultanés · pic de '+fmt.format(p.peak24h)+' sur 24 h · rang #'+p.rank));const a=el('a','btn','Classement officiel Steam ↗');a.href='https://store.steampowered.com/charts/mostplayed';a.target='_blank';a.rel='noopener noreferrer';section.append(a);target.append(section);}const sourceStats=el('section','info-section');sourceStats.hidden=true;target.append(sourceStats);function paintSourceStats(){const images=publishedStatsImages.get(coverKey(game))||[];if(!images.length||!sourceStats.hidden)return;sourceStats.hidden=false;sourceStats.append(el('h2','','Statistiques publiées par la source'));const btn=el('button','btn','Afficher les compteurs d’origine');btn.type='button';sourceStats.append(el('p','muted','Images en direct du fournisseur Torrent-Stats.info. Les chiffres ne sont pas utilisés pour le classement Steam.'),btn);btn.addEventListener('click',()=>{btn.remove();for(const url of images){const img=el('img','published-stats');img.alt='Compteurs publiés par Torrent-Stats.info';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>img.replaceWith(el('p','muted','Compteurs momentanément indisponibles.')));img.src=url;sourceStats.append(img);}});}paintSourceStats();const publishedSample=game.sourceStats||sourceSnapshot?.rows.find(r=>r.id===game.id&&r.modified===game.modified)?.sourceStats;
-if(publishedSample){const s=publishedSample;const section=el('section','info-section');section.append(el('h2','','Popularité · compteurs source'),el('p','muted',fmt.format(s.completed)+' completed · '+fmt.format(s.seeds)+' seeds · '+fmt.format(s.peers)+' peers'),el('p','muted','Mesure du '+statsDate(s.observedAt)+' · '+s.trackers+' trackers signalés par Torrent-Stats.info. Compteurs rapportés, non utilisateurs uniques.'));target.append(section);}
-let openingBackdrop=null,paintedBackdrop=null;function paintHero(pictures=[]){const key=coverKey(game);if(!openingBackdrop&&pictures.length){openingBackdrop=pickBackdrop(pictures,lastBackdropByGame.get(key));if(openingBackdrop){lastBackdropByGame.set(key,openingBackdrop.full);while(lastBackdropByGame.size>500)lastBackdropByGame.delete(lastBackdropByGame.keys().next().value);}}const selected=openingBackdrop;const fallback=coverUrls.get(key);const candidates=[...new Set([selected?.full,selected?.thumb,fallback].filter(Boolean))];if(!candidates.length||paintedBackdrop===candidates[0])return;paintedBackdrop=candidates[0];const img=el('img');img.alt='';img.referrerPolicy='no-referrer';img.decoding='async';let attempt=0;img.addEventListener('load',()=>head.classList.add('has-backdrop'));img.addEventListener('error',()=>{attempt++;if(attempt<candidates.length)img.src=candidates[attempt];else{img.remove();head.classList.remove('has-backdrop');}});img.src=candidates[0];backdrop.replaceChildren(img);}function paintOrigin(){origin.replaceChildren();const url=articleUrls.get(coverKey(game));if(!url)return;const a=el('a','btn source-citation',new URL(url).hostname==='fitgirl-repacks.site'?'Source : FitGirl ↗':'Article d’origine ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.title='Article d’origine : '+new URL(url).hostname;origin.append(a);}paintHero(mediaGallery.get(coverKey(game))||[]);paintOrigin();
-const about=el('section','info-section');about.append(el('h2','','À propos du jeu'));const synopsis=el('div','game-synopsis');synopsis.append(el('p','muted','Recherche du synopsis…'));about.append(synopsis);const picker=el('div','game-picker');picker.hidden=true;about.append(picker);const facts=el('div','game-facts');about.append(facts);const provenance=el('p','game-meta-source');about.append(provenance);target.append(about);
-const gallery=el('section','info-section');gallery.append(el('h2','','Captures d’écran'));const previewBody=el('div'); const galleryBody=el('div');galleryBody.append(el('p','muted','Chargement des captures…'));gallery.append(previewBody,galleryBody);target.append(gallery);const official=el('section','info-section');official.append(el('h2','','Liens utiles'));const linkGrid=el('div','game-links');official.append(linkGrid);target.append(official);
-function renderLinks(ids={},summary=null){linkGrid.replaceChildren();const list=storefrontLinks(game.title,ids);if(summary)list.push({brand:'Wikipédia',label:'Article encyclopédique',url:summary.url,direct:true});else{const wiki=publicGameLinks(lookupTitle(game.title))[2];list.push({brand:'Wikipédia',label:'Rechercher le jeu',url:wiki.url,direct:false});}for(const link of list){const a=el('a','game-link');a.href=link.url;a.target='_blank';a.rel='noopener noreferrer';const mark=el('span','link-mark',link.brand==='Steam'?'S':link.brand==='GOG'?'GOG':link.brand==='Rockstar'?'R★':'W');const caption=el('span','link-body');caption.append(el('strong','',link.brand),el('small','',link.label));a.append(mark,caption,el('span','link-arrow','↗'));linkGrid.append(a);}}renderLinks();
-const disclosures=el('details','details-disclosure');disclosures.append(el('summary','','Informations sur le catalogue'));const publication=el('div','detail-meta compact');for(const [label,value] of [['Publié dans le catalogue',dateFmt(game.date)],['Dernière modification de la fiche',dateFmt(game.modified)]]){const block=el('div','',label);block.append(el('strong','',value));publication.append(block);}disclosures.append(publication,el('p','source-origin-note','Provenance du catalogue : article #'+game.id+' · '+(source===DEMO_SOURCE?'Mode démo':new URL(source).hostname)+'. L’article d’origine est crédité dans le bandeau. Les dates ne sont pas la date de sortie du jeu. Les informations encyclopédiques viennent de Wikidata et de Wikipédia.'));target.append(disclosures);
-const showNoSynopsis=(message)=>synopsis.replaceChildren(el('p','muted',message));
-function renderFacts(fields){facts.replaceChildren();for(const field of fields){const block=el('div','game-fact');block.append(el('span','',field.label),el('strong','',field.value));facts.append(block);}}
-async function choose(item){const request=++matchGeneration;const valid=()=>still()&&request===matchGeneration;synopsis.replaceChildren(el('p','muted','Chargement du synopsis…'));facts.replaceChildren();provenance.replaceChildren();renderLinks();const a=el('a','','Wikidata · CC0 ↗');a.href='https://www.wikidata.org/wiki/'+item.id;a.target='_blank';a.rel='noopener noreferrer';provenance.append(el('span','','Fiche : '+decode(item.label)+' · '),a);const [summary,info]=await Promise.allSettled([wikiSynopsis(item.id),wikidataDetails(item.id)]);if(!valid())return;if(summary.status==='fulfilled'&&summary.value){const v=summary.value;synopsis.replaceChildren(el('p','',v.text));const link=el('a','source-note','Wikipédia '+v.lang.toUpperCase()+' · CC BY-SA ↗');link.href=v.url;link.target='_blank';link.rel='noopener noreferrer';synopsis.append(link);}else{showNoSynopsis('Aucun synopsis encyclopédique disponible pour cette fiche.');}if(info.status==='fulfilled')renderFacts(info.value.fields);else facts.append(el('p','muted','Informations détaillées indisponibles pour le moment.'));renderLinks(info.status==='fulfilled'?info.value:{},summary.status==='fulfilled'?summary.value:null);}
-function offerCandidates(found){if(!still())return;picker.replaceChildren();const video=found.filter(x=>/jeu vidéo|video game|jeu de /i.test(x.description||''));const candidates=video.length?video:found;const exact=candidates.filter(x=>matchText(x.label)===matchText(lookupTitle(game.title))&&/jeu vidéo|video game/i.test(x.description||''));if(!candidates.length){showNoSynopsis('Aucune fiche encyclopédique correspondante trouvée. Les genres du catalogue restent affichés.');return;}const label=el('label','','Correspondance encyclopédique');label.htmlFor='game-match';const select=el('select');select.id='game-match';select.setAttribute('aria-label','Correspondance encyclopédique');select.append(new Option('Sélectionner le bon jeu…',''));for(const item of candidates)select.append(new Option(decode(item.label)+(item.description?' · '+decode(item.description):''),item.id));select.addEventListener('change',()=>{const item=candidates.find(x=>x.id===select.value);if(item)choose(item);else{matchGeneration++;facts.replaceChildren();provenance.replaceChildren();renderLinks();showNoSynopsis('Sélectionne le jeu exact pour afficher ses informations.');}});picker.append(label,select);picker.hidden=false;if(exact.length===1){select.value=exact[0].id;if(candidates.length===1)picker.hidden=true;choose(exact[0]);}else if(candidates.length===1&&matchText(candidates[0].label).startsWith(matchText(lookupTitle(game.title)))&&/jeu vidéo|video game/i.test(candidates[0].description||'')){select.value=candidates[0].id;choose(candidates[0]);}else{showNoSynopsis('Plusieurs résultats ou correspondance incertaine : choisis le jeu exact dans la liste.');}}
-$('detail').showModal();$('detail').scrollTop=0;screenshotsFor(game).then(pictures=>{if(still()){showGallery(galleryBody,game,pictures);paintCover();paintHero(pictures);paintOrigin();paintSourceStats();renderPreview(previewBody,game,still);}}).catch(()=>{if(still())galleryBody.replaceChildren(el('p','muted','Captures momentanément indisponibles.'));});lookupGameCandidates(lookupTitle(game.title)).then(offerCandidates).catch(()=>{if(still())showNoSynopsis('La recherche encyclopédique est temporairement indisponible. Les genres du catalogue restent affichés.');});}
+function detail(game){
+  closeSuggestions();
+  const token=++detailGeneration, activeSource=source, detailController=new AbortController();
+  let matchGeneration=0;
+  const dialog=$('detail'), target=$('detail-content');
+  const still=()=>token===detailGeneration&&dialog.open&&source===activeSource;
+  dialog.addEventListener('close',()=>detailController.abort(),{once:true});
+  target.replaceChildren();
+
+  // Cover and cinematic still establish identity. Keep actions and tags concise.
+  const head=el('header','game-overview cinematic');
+  const backdrop=el('div','game-backdrop');backdrop.setAttribute('aria-hidden','true');head.append(backdrop);
+  const initials=game.title.split(/\s+/).slice(0,2).map(x=>x[0]??'').join('').toUpperCase();
+  const cover=el('div','game-cover',initials);
+  function paintCover(){
+    const imgUrl=coverUrls.get(coverKey(game));
+    if(!imgUrl||cover.querySelector('img')?.src===imgUrl)return;
+    const img=el('img');img.alt='Jaquette du jeu';img.referrerPolicy='no-referrer';img.src=imgUrl;
+    img.addEventListener('error',()=>{img.remove();cover.textContent=initials;});
+    cover.replaceChildren(img);
+  }
+  paintCover();
+  const title=el('div','game-overview-text');
+  const heading=headingParts(game.title);
+  const h=el('h2','detail-title',heading.title);h.id='detail-game-title';h.title=game.title;
+  title.append(el('p','eyebrow accent','Bibliothèque'),h);
+  if(heading.edition)title.append(el('p','detail-edition',heading.edition));
+  const tagNames=game.tags.map(t=>termMap().get(t)).filter(Boolean);
+  const chips=el('div','tags');
+  for(const name of tagNames.slice(0,4))chips.append(el('span','tag',name));
+  if(tagNames.length>4){const extra=el('span','tag tag-count','+'+(tagNames.length-4));extra.title='Voir tous les tags dans les informations';chips.append(extra);}
+  if(tagNames.length)title.append(chips);
+  const fav=el('button','btn detail-favorite');fav.type='button';
+  function paintFavorite(){const saved=!!favorites[favoriteKey(game.id)];fav.textContent=saved?'♥ Dans les favoris':'♡ Ajouter aux favoris';fav.setAttribute('aria-pressed',String(saved));}
+  paintFavorite();
+  fav.addEventListener('click',()=>{toggleFav(game);paintFavorite();if(view!=='favorites')render();});
+  const actions=el('div','game-header-actions'),origin=el('span','game-origin');
+  actions.append(fav,origin);title.append(actions);head.append(cover,title);target.append(head);
+  let openingBackdrop=null,paintedBackdrop=null;
+  function paintHero(pictures=[]){
+    const key=coverKey(game);
+    if(!openingBackdrop&&pictures.length){
+      openingBackdrop=pickBackdrop(pictures,lastBackdropByGame.get(key));
+      if(openingBackdrop){lastBackdropByGame.set(key,openingBackdrop.full);while(lastBackdropByGame.size>500)lastBackdropByGame.delete(lastBackdropByGame.keys().next().value);}
+    }
+    const selected=openingBackdrop,fallback=coverUrls.get(key);
+    const candidates=[...new Set([selected?.full,selected?.thumb,fallback].filter(Boolean))];
+    if(!candidates.length||paintedBackdrop===candidates[0])return;
+    paintedBackdrop=candidates[0];const img=el('img');img.alt='';img.referrerPolicy='no-referrer';img.decoding='async';let attempt=0;
+    img.addEventListener('load',()=>head.classList.add('has-backdrop'));
+    img.addEventListener('error',()=>{attempt++;if(attempt<candidates.length)img.src=candidates[attempt];else{img.remove();head.classList.remove('has-backdrop');}});
+    img.src=candidates[0];backdrop.replaceChildren(img);
+  }
+  function paintOrigin(){
+    origin.replaceChildren();const url=articleUrls.get(coverKey(game));if(!url)return;
+    const a=el('a','btn source-citation',new URL(url).hostname==='fitgirl-repacks.site'?'Source : FitGirl ↗':'Article d’origine ↗');
+    a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.title='Article d’origine : '+new URL(url).hostname;origin.append(a);
+  }
+  paintHero(mediaGallery.get(coverKey(game))||[]);paintOrigin();
+
+  // Main editorial column: summary followed by visual material.
+  const layout=el('div','detail-layout'),mainColumn=el('div','detail-main'),sideColumn=el('aside','detail-sidebar');
+  const about=el('section','info-section detail-about');about.append(el('h3','detail-section-title','À propos'));
+  const synopsis=el('div','game-synopsis');synopsis.append(el('p','muted','Recherche du synopsis…'));about.append(synopsis);
+  const matchDisclosure=el('details','match-disclosure');matchDisclosure.hidden=true;
+  const matchSummary=el('summary','','Modifier la correspondance');
+  const picker=el('div','game-picker');matchDisclosure.append(matchSummary,picker);about.append(matchDisclosure);
+  mainColumn.append(about);
+  const gallery=el('section','info-section detail-gallery');
+  const galleryHeading=el('div','detail-section-heading'),galleryCount=el('span','gallery-count');
+  galleryHeading.append(el('h3','detail-section-title','Captures d’écran'),galleryCount);
+  const galleryBody=el('div');galleryBody.append(el('p','muted','Chargement des captures…'));
+  const previewDisclosure=el('details','media-disclosure');previewDisclosure.hidden=true;
+  const previewBody=el('div','preview-body');previewDisclosure.append(el('summary','','Aperçu animé'),previewBody);
+  let previewRequested=false,previewGeneration=0;
+  previewDisclosure.addEventListener('toggle',()=>{
+    if(!still())return;
+    if(previewDisclosure.open&&!previewRequested){previewRequested=true;const request=++previewGeneration;renderPreview(previewBody,game,()=>still()&&previewDisclosure.open&&request===previewGeneration);}
+    if(!previewDisclosure.open){previewGeneration++;for(const video of previewBody.querySelectorAll('video'))video.pause();if(!previewBody.querySelector('.animated-preview')){previewRequested=false;previewBody.replaceChildren();}}
+  });
+  gallery.append(galleryHeading,galleryBody,previewDisclosure);mainColumn.append(gallery);
+
+  // Supporting column: concise information, one combined popularity group and sources.
+  const info=el('section','info-section detail-info');info.append(el('h3','detail-section-title','Informations'));
+  const facts=el('dl','game-facts');const factState=el('p','muted','Recherche des informations…');
+  const provenance=el('p','game-meta-source');
+  info.append(facts,factState,provenance);
+  if(tagNames.length>0){
+    const genreList=el('div','detail-all-tags');genreList.append(el('span','detail-label','Tags du catalogue'));
+    const all=el('div','tags');for(const name of tagNames)all.append(el('span','tag',name));genreList.append(all);info.append(genreList);
+  }
+  sideColumn.append(info);
+
+  const popularity=el('section','info-section detail-popularity');popularity.hidden=true;
+  popularity.append(el('h3','detail-section-title','Popularité'));
+  const sourceNumbers=el('div','detail-stat-set'),steamNumbers=el('div','detail-stat-set');
+  sourceNumbers.hidden=true;steamNumbers.hidden=true;
+  const sourceStats=el('details','source-stats-disclosure');sourceStats.hidden=true;
+  sourceStats.append(el('summary','','Voir les compteurs d’origine'));
+  const originalStatsBody=el('div','original-stats-body');sourceStats.append(originalStatsBody);
+  popularity.append(sourceNumbers,steamNumbers,sourceStats);
+  sideColumn.append(popularity);
+  function updatePopularityVisibility(){popularity.hidden=sourceNumbers.hidden&&steamNumbers.hidden&&sourceStats.hidden;}
+  function statBlock(box,label,values,caption){
+    box.hidden=false;box.replaceChildren(el('div','detail-stat-label',label));
+    const metrics=el('dl','detail-stat-grid');
+    for(const [name,value] of values){const b=el('div','detail-stat-value');b.append(el('dt','',name),el('dd','',fmt.format(value)));metrics.append(b);}
+    box.append(metrics,el('p','detail-stat-note',caption));updatePopularityVisibility();
+  }
+  function paintPublishedStats(s){
+    if(!s)return;
+    statBlock(sourceNumbers,'Source · Torrent-Stats.info',[['Completed',s.completed],['Seeds',s.seeds],['Peers',s.peers]],'Mesuré le '+statsDate(s.observedAt)+' · '+s.trackers+' trackers signalés. Compteurs rapportés, pas utilisateurs uniques.');
+  }
+  function paintSteamStats(p,observedAt){
+    if(!p)return;
+    statBlock(steamNumbers,'Steam',[['Joueurs',p.players],['Pic 24 h',p.peak24h],['Rang',p.rank]],observedAt?'Mesuré le '+statsDate(observedAt)+' · Top 100 mondial.':'Top 100 mondial · joueurs simultanés.');
+    const a=el('a','detail-small-link','Classement officiel ↗');a.href='https://store.steampowered.com/charts/mostplayed';a.target='_blank';a.rel='noopener noreferrer';steamNumbers.append(a);
+  }
+  let originalImages=[],originalLoaded=false;
+  function paintSourceStats(){
+    const images=publishedStatsImages.get(coverKey(game))||[];
+    if(!images.length)return;
+    originalImages=images;sourceStats.hidden=false;updatePopularityVisibility();
+  }
+  sourceStats.addEventListener('toggle',()=>{
+    if(!sourceStats.open||originalLoaded||!still())return;
+    originalLoaded=true;
+    originalStatsBody.append(el('p','detail-stat-note','Image publiée en direct par le fournisseur ; elle peut être plus récente que la mesure mise en cache.'));
+    for(const url of originalImages){
+      const img=el('img','published-stats');img.alt='Compteurs publiés par Torrent-Stats.info';img.referrerPolicy='no-referrer';
+      img.addEventListener('error',()=>img.replaceWith(el('p','muted','Compteurs momentanément indisponibles.')));img.src=url;originalStatsBody.append(img);
+    }
+  });
+  const matchingRow=(snapshot)=>snapshot?.rows.find(r=>r.id===game.id&&r.modified===game.modified);
+  paintPublishedStats(matchingRow(sourceSnapshot)?.sourceStats||game.sourceStats);
+  paintSteamStats(matchingRow(popularitySnapshot)?.popularity||game.popularity,popularitySnapshot?.observedAt);
+  paintSourceStats();
+
+  const official=el('section','info-section detail-links');official.append(el('h3','detail-section-title','Liens utiles'));
+  const linkGrid=el('div','game-links');official.append(linkGrid);sideColumn.append(official);
+  function renderLinks(ids={},summary=null){
+    linkGrid.replaceChildren();
+    const list=storefrontLinks(game.title,ids);
+    if(summary)list.push({brand:'Wikipédia',label:'Article encyclopédique',url:summary.url,direct:true});
+    else{const wiki=publicGameLinks(lookupTitle(game.title))[2];list.push({brand:'Wikipédia',label:'Rechercher le jeu',url:wiki.url,direct:false});}
+    for(const link of list){
+      const a=el('a','game-link');a.href=link.url;a.target='_blank';a.rel='noopener noreferrer';
+      const mark=el('span','link-mark',link.brand==='Steam'?'S':link.brand==='GOG'?'GOG':link.brand==='Rockstar'?'R★':'W');
+      const caption=el('span','link-body');caption.append(el('strong','',link.brand),el('small','',link.label));
+      a.append(mark,caption,el('span','link-arrow','↗'));linkGrid.append(a);
+    }
+  }
+  renderLinks();
+  layout.append(mainColumn,sideColumn);target.append(layout);
+  const disclosures=el('details','details-disclosure detail-publication');
+  disclosures.append(el('summary','','Informations sur la publication'));
+  const publication=el('dl','detail-publication-meta');
+  for(const [label,value] of [['Publié dans le catalogue',dateFmt(game.date)],['Dernière modification de la fiche',dateFmt(game.modified)]]){
+    const block=el('div');block.append(el('dt','',label),el('dd','',value));publication.append(block);
+  }
+  disclosures.append(publication,el('p','source-origin-note','Article #'+game.id+' · '+(activeSource===DEMO_SOURCE?'Mode démo':new URL(activeSource).hostname)+'. Les dates du catalogue ne sont pas la date de sortie du jeu. Informations encyclopédiques : Wikidata et Wikipédia.'));
+  target.append(disclosures);
+
+  const showNoSynopsis=message=>synopsis.replaceChildren(el('p','muted',message));
+  function renderFacts(fields){
+    facts.replaceChildren();
+    for(const field of fields){const block=el('div','game-fact');block.append(el('dt','',field.label),el('dd','',field.value));facts.append(block);}
+    factState.hidden=fields.length>0;
+    if(!fields.length)factState.textContent='Informations détaillées non renseignées.';
+  }
+  async function choose(item){
+    const request=++matchGeneration;
+    const valid=()=>still()&&request===matchGeneration;
+    synopsis.replaceChildren(el('p','muted','Chargement du synopsis…'));facts.replaceChildren();
+    factState.hidden=false;factState.textContent='Chargement des informations…';provenance.replaceChildren();renderLinks();
+    const a=el('a','','Wikidata · CC0 ↗');a.href='https://www.wikidata.org/wiki/'+item.id;a.target='_blank';a.rel='noopener noreferrer';
+    provenance.append(a);
+    const [summary,details]=await Promise.allSettled([wikiSynopsis(item.id),wikidataDetails(item.id)]);
+    if(!valid())return;
+    if(summary.status==='fulfilled'&&summary.value){
+      const v=summary.value;synopsis.replaceChildren(el('p','',v.text));
+      const link=el('a','source-note','Wikipédia '+v.lang.toUpperCase()+' · CC BY-SA ↗');link.href=v.url;link.target='_blank';link.rel='noopener noreferrer';synopsis.append(link);
+    }else showNoSynopsis('Aucun synopsis encyclopédique disponible pour cette fiche.');
+    if(details.status==='fulfilled')renderFacts(details.value.fields);
+    else{factState.hidden=false;factState.textContent='Informations détaillées temporairement indisponibles.';}
+    renderLinks(details.status==='fulfilled'?details.value:{},summary.status==='fulfilled'?summary.value:null);
+  }
+  function offerCandidates(found){
+    if(!still())return;
+    picker.replaceChildren();
+    const video=found.filter(x=>/jeu vidéo|video game|jeu de /i.test(x.description||''));
+    const candidates=video.length?video:found;
+    const exact=candidates.filter(x=>matchText(x.label)===matchText(lookupTitle(game.title))&&/jeu vidéo|video game/i.test(x.description||''));
+    if(!candidates.length){showNoSynopsis('Aucune fiche encyclopédique correspondante trouvée.');factState.textContent='Informations encyclopédiques indisponibles.';return;}
+    const label=el('label','','Correspondance encyclopédique');label.htmlFor='game-match';
+    const select=el('select');select.id='game-match';select.setAttribute('aria-label','Correspondance encyclopédique');select.append(new Option('Sélectionner le bon jeu…',''));
+    for(const item of candidates)select.append(new Option(decode(item.label)+(item.description?' · '+decode(item.description):''),item.id));
+    select.addEventListener('change',()=>{
+      const item=candidates.find(x=>x.id===select.value);
+      if(item){matchSummary.textContent='Modifier la correspondance';matchDisclosure.open=false;choose(item);}
+      else{matchGeneration++;facts.replaceChildren();factState.hidden=false;factState.textContent='Sélectionne la fiche exacte.';provenance.replaceChildren();renderLinks();showNoSynopsis('Sélectionne le jeu exact pour afficher ses informations.');}
+    });
+    picker.append(label,select);
+    matchDisclosure.hidden=false;
+    const confident=exact.length===1?exact[0]:candidates.length===1&&matchText(candidates[0].label).startsWith(matchText(lookupTitle(game.title)))&&/jeu vidéo|video game/i.test(candidates[0].description||'')?candidates[0]:null;
+    if(confident){select.value=confident.id;matchDisclosure.hidden=candidates.length===1;matchDisclosure.open=false;choose(confident);}
+    else{matchSummary.textContent='Choisir la fiche correspondante';matchDisclosure.open=true;showNoSynopsis('Plusieurs résultats ou correspondance incertaine : choisis le jeu exact.');factState.textContent='En attente d’une correspondance.';}
+  }
+  dialog.showModal();dialog.scrollTop=0;
+  screenshotsFor(game).then(pictures=>{
+    if(!still())return;
+    showGallery(galleryBody,game,pictures);
+    galleryCount.textContent=pictures.length?fmt.format(pictures.length)+' captures':'';
+    paintCover();paintHero(pictures);paintOrigin();paintSourceStats();
+    const preview=previews.get(coverKey(game));
+    if(preview?.micro||preview?.gif)previewDisclosure.hidden=false;
+  }).catch(()=>{if(still())galleryBody.replaceChildren(el('p','muted','Captures momentanément indisponibles.'));});
+  lookupGameCandidates(lookupTitle(game.title)).then(offerCandidates).catch(()=>{if(still()){showNoSynopsis('La recherche encyclopédique est temporairement indisponible.');factState.textContent='Informations temporairement indisponibles.';}});
+  if(activeSource===DEFAULT_SOURCE){
+    readSourcePopularity(detailController.signal).then(result=>{if(still()){const row=matchingRow(result.data);if(row)paintPublishedStats(row.sourceStats);}}).catch(()=>{});
+    readPopularity(detailController.signal).then(result=>{if(still()){const row=matchingRow(result.data);if(row)paintSteamStats(row.popularity,result.data.observedAt);}}).catch(()=>{});
+  }
+}
+
 function mediaFromMarkup(markup,activeSource){const template=document.createElement('template');template.innerHTML=String(markup??'');let cover=null;const shots=[],statsImages=[];for(const img of template.content.querySelectorAll('img')){const value=img.getAttribute('data-src')||img.getAttribute('src');const stats=safePublishedStatsImage(value,activeSource);if(stats&&!statsImages.includes(stats)&&statsImages.length<4)statsImages.push(stats);if(!cover)cover=safeImageUrl(value,activeSource);const pair=screenshotPair(value,activeSource);if(pair&&!shots.some(x=>x.thumb===pair.thumb)&&shots.length<8)shots.push(pair);}const micro=[...template.content.querySelectorAll('video source, video[src]')].map(x=>safeMicrotrailer(x.getAttribute('src'))).find(Boolean)||null;const gif=[...template.content.querySelectorAll('img')].map(x=>x.getAttribute('data-src')||x.getAttribute('src')).find(v=>{try{const u=new URL(v);const base=new URL(activeSource);return u.protocol==='https:'&&!u.username&&!u.password&&/\.gif$/i.test(u.pathname)&&(u.hostname===base.hostname||/^i\d+\.imageban\.ru$/i.test(u.hostname));}catch{return false;}})||null;return {cover,shots,micro,gif,statsImages};}
 function storeMedia(game,markup,activeSource,link){const data=mediaFromMarkup(markup,activeSource);const key=coverKey(game);coverUrls.set(key,data.cover);mediaGallery.set(key,data.shots);articleUrls.set(key,sourceArticleUrl(link,activeSource,game.id));previews.set(key,{micro:data.micro,gif:data.gif});publishedStatsImages.set(key,data.statsImages);return data.shots;}
 async function screenshotsFor(game){const key=coverKey(game),active=source;if(mediaGallery.has(key))return mediaGallery.get(key);if(active===DEMO_SOURCE)return [];const controller=new AbortController();const data=await fetchJSON(`${active}/posts?${new URLSearchParams({include:String(game.id),per_page:'1',_fields:'id,link,content.rendered'})}`,controller.signal);if(source!==active)return [];return data.data.length?storeMedia(game,data.data[0].content?.rendered,active,data.data[0].link):[];}

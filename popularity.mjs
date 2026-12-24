@@ -1,5 +1,5 @@
 // A public, explicitly scoped Steam chart snapshot. No visitor telemetry or torrent availability.
-import {DEFAULT_SOURCE, normalize, lookupTitle, localFilter, parsePost} from './catalog.mjs?v=5.1';
+import {DEFAULT_SOURCE, normalize, lookupTitle, localFilter, parsePost} from './catalog.mjs?v=5.2';
 export const DATA_URL='https://raw.githubusercontent.com/mrluxy/orbit-game-library/popularity-data/popularity.json';
 export const MAX_AGE_MS=48*60*60*1000;
 const int=v=>Number.isSafeInteger(v)&&v>=0;
