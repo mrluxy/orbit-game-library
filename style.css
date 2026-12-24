@@ -182,3 +182,6 @@
   #detail .cinematic .detail-title{font-size:22px}
   .detail-layout{padding-left:14px;padding-right:14px}
 }
+
+#detail .detail-sidebar>.detail-popularity[hidden]+.detail-info{border-top:0;padding-top:8px}
+@media(max-width:650px){#detail .detail-sidebar>.detail-popularity[hidden]+.detail-info{border-top:1px solid #ffffff0e;padding-top:20px}}
