@@ -29,3 +29,11 @@ Publier les fichiers statiques `index.html`, `style.css`, `catalog.mjs` et `app.
 ## Interface 0.3
 
 La navigation reprend les principes de collections filtrables de [GOG Galaxy](https://www.gog.com/galaxy) ; les suggestions et les contrôles de révélation progressive suivent les idées des [Apple HIG Search fields](https://developer.apple.com/design/human-interface-guidelines/search-fields) et [Disclosure controls](https://developer.apple.com/design/human-interface-guidelines/disclosure-controls). La fiche affiche d’abord la jaquette, les tags, le synopsis et les données de jeu ; les liens de recherche et dates de publication sont dans un bloc replié. Les homonymes exigent un choix. Le mode ET utilise le vrai opérateur REST WordPress `tags[operator]=AND`.
+
+## Interface 0.4
+
+- Tri explicite des tags : fréquence d’usage ou ordre alphabétique, sans manipuler le nombre de résultats.
+- Normalisation des variantes éditoriales pour la recherche encyclopédique (par ex. « The Witcher 3: Wild Hunt – Complete Edition – GOG/Steam v4.00 »), titre du catalogue conservé.
+- Galerie de captures d’écran distantes Riot Pixels, extraction bornée depuis les métadonnées/HTML inerte de la page, agrandissement et navigation au clavier. Pas de stockage des fichiers ni accès à des liens de téléchargement.
+- Liens vers les fiches des boutiques officielles Steam/GOG si les identifiants Wikidata validés existent, sinon vers une recherche explicitement indiquée.
+- Popularité des jeux : les compteurs de publications et de tags issus de WordPress ne sont pas des mesures de popularité. Un classement fiable nécessite des mesures autorisées, des identités de jeu vérifiées et une couverture explicite. Aucun classement fictif.
