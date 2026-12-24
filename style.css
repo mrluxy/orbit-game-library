@@ -198,3 +198,11 @@ body:has(#detail[open]){overflow:hidden}
   #detail .game-synopsis.synopsis-collapsible:not(.synopsis-expanded) .synopsis-copy{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
   #detail .synopsis-more{display:block;color:#c5b6f5;background:none;border:0;padding:7px 0;min-height:40px;font-size:12px;font-weight:650;cursor:pointer;text-align:left}
 }
+
+#detail .source-ranks{display:grid;gap:6px;margin:10px 0 8px;padding:8px 0;border-top:1px solid #ffffff0e;border-bottom:1px solid #ffffff0e}
+#detail .source-rank-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#b9afcc}
+#detail .source-rank-row strong{color:#d5c7ff;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+#detail .media-disclosure{margin:0 0 15px;border-top:0;border-bottom:1px solid #ffffff0e}
+@media(max-width:650px){#detail .media-disclosure{margin-bottom:20px}#detail .media-disclosure[open] .preview-body{margin:0 0 9px}#detail .media-disclosure[open] summary{font-size:14px;color:#e5ddf6}#sort{max-width:100%;min-width:0}}
+
+.card-source-rank{color:#dacbff;font-weight:750}
