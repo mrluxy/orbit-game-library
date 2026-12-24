@@ -27,6 +27,10 @@ Orbit est une interface indépendante de découverte et de consultation de **mé
 
 Les titres annoncés n'ont pas de date de publication garantie. Les classements partiels sont signalés ; une valeur inconnue n'est jamais assimilée à zéro.
 
+## Langues
+
+Interface disponible en français, anglais, hindi, filipino, portugais brésilien, arabe et bengali. La langue du navigateur est détectée et peut être modifiée à tout moment. Les titres et descriptions externes restent dans leur langue source si nécessaire ; Wikipédia privilégie la langue choisie.
+
 ## Lancer Orbit localement
 
 ```bash
