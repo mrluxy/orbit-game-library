@@ -254,3 +254,8 @@ html[dir=rtl] .favorite{left:10px;right:auto}
 html[dir=rtl] .preview-toolbar,html[dir=rtl] .game-links{direction:rtl}
 @media(max-width:900px){html[dir=rtl] main{margin-right:190px}}
 @media(max-width:650px){html[dir=rtl] .sidebar{inset:auto;border-left:0}html[dir=rtl] main{margin-right:0}.language-switch{max-width:125px}.language-switch select{max-width:90px}.top-actions{flex-wrap:wrap;justify-content:flex-end}}
+
+html[dir=rtl] .hero-orbit{right:auto;left:10%}
+.language-switch select{height:30px;min-height:30px;line-height:1.2;padding:3px 1px}
+@media(max-width:900px){html[dir=rtl] .hero-orbit{right:auto;left:1%}}
+@media(max-width:650px){.topbar{flex-direction:column;align-items:stretch;gap:6px;padding:8px 0}.topbar .top-actions{width:100%;justify-content:flex-start;gap:6px;flex-wrap:wrap}.language-switch{padding:1px 5px}.language-switch select{width:auto;min-width:65px;max-width:100px;height:29px;min-height:29px}.connection{overflow:hidden;text-overflow:ellipsis;max-width:105px}html[dir=rtl] .hero-orbit{left:1%;right:auto}}
