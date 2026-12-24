@@ -343,6 +343,7 @@ const newlySeen=new Map();
 let liveEnabled=load('liveEnabled',true)!==false,pendingLive=false,pendingIds=new Set(),autoApplying=false,lastApplyAt=0,liveRevision=0,liveState='paused',liveSource=null;
 function paintLive(){
   const toggle=$('live-toggle'),notice=$('live-news');
+  if(!toggle||!notice)return;
   toggle.hidden=source===DEMO_SOURCE;toggle.setAttribute('aria-pressed',String(liveEnabled));
   toggle.classList.toggle('live-on',liveEnabled&&liveState!=='paused'&&liveState!=='error');
   toggle.textContent=!liveEnabled?'○ Pause':liveState==='checking'?'◌ Direct':liveState==='error'?'○ Direct':liveState==='paused'?'○ Direct':'● Direct';
@@ -390,9 +391,9 @@ const liveWatcher=makeVisibleWatcher({read:readLiveFeed,onState:state=>{liveStat
 });
 function stopLiveForSource(){liveWatcher.stop();liveSource=null;pendingLive=false;pendingIds.clear();newlySeen.clear();liveRevision++;lastApplyAt=0;paintLive();}
 function syncLiveVisibility(){liveWatcher.setActive(liveEnabled&&!document.hidden&&navigator.onLine&&source!==DEMO_SOURCE);paintLive();if(!document.hidden)void maybeApplyLive();}
-function startLiveForSource(){liveSource=source===DEMO_SOURCE?null:source;liveWatcher.configure(liveSource);syncLiveVisibility();}
-$('live-toggle').addEventListener('click',()=>{liveEnabled=!liveEnabled;save('liveEnabled',liveEnabled);syncLiveVisibility();});
-$('live-news').addEventListener('click',()=>{pendingLive=false;pendingIds.clear();$('sort').value='date-desc';selectView('recent');paintLive();});
+function startLiveForSource(){if(!$('live-toggle'))return;liveSource=source===DEMO_SOURCE?null:source;liveWatcher.configure(liveSource);syncLiveVisibility();}
+$('live-toggle')?.addEventListener('click',()=>{liveEnabled=!liveEnabled;save('liveEnabled',liveEnabled);syncLiveVisibility();});
+$('live-news')?.addEventListener('click',()=>{pendingLive=false;pendingIds.clear();$('sort').value='date-desc';selectView('recent');paintLive();});
 document.addEventListener('visibilitychange',syncLiveVisibility);
 window.addEventListener('online',syncLiveVisibility);window.addEventListener('offline',syncLiveVisibility);
 window.addEventListener('scroll',()=>{if(pendingLive&&window.scrollY<=150)void maybeApplyLive();},{passive:true});
