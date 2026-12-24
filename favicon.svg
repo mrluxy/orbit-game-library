@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Orbit — cuillère">
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#34304b"/>
+      <stop offset="1" stop-color="#181522"/>
+    </linearGradient>
+    <linearGradient id="spoon" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#f0e9ff"/>
+      <stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="62" height="62" rx="15" fill="url(#background)" stroke="#7660a8" stroke-opacity=".7" stroke-width="2"/>
+  <g transform="rotate(43 32 32)">
+    <path d="M32 7c-7.3 0-12 6.6-12 13.9 0 6.6 3.7 11 8.7 12.4l-1.6 19c-.2 3 2 5.7 4.9 5.7s5.1-2.7 4.9-5.7l-1.6-19C40.3 31.9 44 27.5 44 20.9 44 13.6 39.3 7 32 7Z" fill="url(#spoon)"/>
+    <path d="M25 19.5c0-4.1 2.5-7.9 5.6-8.8" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="2.1" stroke-linecap="round"/>
+  </g>
+</svg>
