@@ -24,7 +24,7 @@ def fetch(url, limit=3_000_000):
     with lock:
         time.sleep(max(0, 1.0 - (time.monotonic() - last_request)))
         last_request = time.monotonic()
-    req = urllib.request.Request(url, headers={"User-Agent": "Orbit metadata catalogue/0.5 (public aggregate statistics)", "Accept-Language": "en"})
+    req = urllib.request.Request(url, headers={"User-Agent": "OrbitGameLibrary/0.5.1 (+https://github.com/mrluxy/orbit-game-library; public metadata)", "Accept-Language": "en"})
     with urllib.request.urlopen(req, timeout=30) as r:
         if urllib.parse.urlsplit(r.url).hostname != urllib.parse.urlsplit(url).hostname:
             raise ValueError("Unexpected redirect")
