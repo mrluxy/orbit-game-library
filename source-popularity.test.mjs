@@ -23,3 +23,11 @@ test('expired records omitted, corrupted imports rejected',()=>{
  assert.throws(()=>validateSourceSnapshot({...d,rows:[...d.rows,...d.rows]},now.getTime()));
  assert.throws(()=>validateSourceSnapshot({...d,rows:[{...d.rows[0],sourceStats:{...d.rows[0].sourceStats,completed:-1}}]},now.getTime()));
 });
+import {sourceGameRank} from './source-popularity.mjs';
+test('rank is global, respects freshness and article revision, distinguishes metrics',()=>{
+ const d=buildSourceSnapshot([post(1),post(2),post(3)],{records:{1:record(stat(200,20,10)),2:record(stat(100,300,200)),3:record(stat(999,1,1,24*15))}},now);
+ assert.deepEqual(sourceGameRank(d,d.rows[0],'source-completed-desc',new Map(),now.getTime()),{rank:1,total:2});
+ assert.deepEqual(sourceGameRank(d,d.rows[0],'source-activity-desc',new Map(),now.getTime()),{rank:2,total:2});
+ assert.equal(sourceGameRank(d,{...d.rows[0],modified:'other'},'source-completed-desc',new Map(),now.getTime()),null);
+ assert.equal(sourceGameRank(d,d.rows[2],'source-completed-desc',new Map(),now.getTime()),null);
+});
