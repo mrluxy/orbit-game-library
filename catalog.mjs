@@ -52,3 +52,29 @@ export function pickBackdrop(pictures=[],previous=null,random=Math.random){const
 export function safePublishedStatsImage(value,source){
   try{const u=new URL(value);if(source!==DEFAULT_SOURCE||u.protocol!=='https:'||u.host!=='torrent-stats.info'||u.username||u.password||u.hash||u.search||!/^\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+\.png$/.test(u.pathname))return null;return u.href;}catch{return null;}
 }
+
+// Prefer an exact title/alias and a game-related description; preserve ambiguous alternatives.
+// A plausible default is explicitly labelled in the UI when not a unique exact game match.
+export function rankGameCandidates(title,items=[]){
+  const key=s=>normalize(decode(s)).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const target=key(lookupTitle(title));if(!target)return [];
+  const compact=s=>s.replace(/ /g,'');
+  const gameDesc=d=>/\b(?:jeu(?:x)? video|video[- ]?game|videogame|computer game|jeu de (?:role|survie|plateforme|combat|simulation|strategie|course|tir|gestion|construction|aventure)|jeu d['’]aventure|survival game|role.playing game|action.game|open.world game)\b/i.test(normalize(d));
+  const nonGame=d=>/^(?:serie de jeux|video game series|franchise|studio|developpeur|editeur|publisher|developer|personnage|character|bande originale|soundtrack|album|film|wikimedia disambiguation|homonymie|jeu de cartes|board game|jeu de societe|expansion pack|extension de jeu|downloadable content)\b/i.test(normalize(d).trim());
+  const matches=(a,b)=>compact(a)===compact(b);
+  return items.filter(x=>/^Q\d+$/.test(x?.id||'')).map((item,i)=>{
+    const label=key(item.label),alias=key(item.match?.text),desc=String(item.description||'');
+    const exact=matches(label,target)||!!alias&&matches(alias,target);
+    const prefix=target.length>=4&&(label.startsWith(target+' ')||target.startsWith(label+' '));
+    const game=gameDesc(desc),other=nonGame(desc);
+    const score=(exact?(matches(label,target)?110:95):prefix?45:0)+(game?40:0)-(other?100:0);
+    return {item,score,exact,game,other,plausible:!other&&(exact||prefix&&game),i};
+  }).sort((a,b)=>b.score-a.score||a.i-b.i);
+}
+export function suggestGameMatch(title,items=[]){
+  const ranked=rankGameCandidates(title,items);
+  const best=ranked.find(x=>x.plausible);
+  if(!best)return {items:ranked.map(x=>x.item),selected:null,confirmed:false};
+  const competing=ranked.filter(x=>x.plausible&&x.score===best.score);
+  return {items:ranked.map(x=>x.item),selected:best.item,confirmed:best.exact&&best.game&&competing.length===1};
+}
