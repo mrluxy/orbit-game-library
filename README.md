@@ -37,3 +37,9 @@ La navigation reprend les principes de collections filtrables de [GOG Galaxy](ht
 - Galerie de captures d’écran distantes Riot Pixels, extraction bornée depuis les métadonnées/HTML inerte de la page, agrandissement et navigation au clavier. Pas de stockage des fichiers ni accès à des liens de téléchargement.
 - Liens vers les fiches des boutiques officielles Steam/GOG si les identifiants Wikidata validés existent, sinon vers une recherche explicitement indiquée.
 - Popularité des jeux : les compteurs de publications et de tags issus de WordPress ne sont pas des mesures de popularité. Un classement fiable nécessite des mesures autorisées, des identités de jeu vérifiées et une couverture explicite. Aucun classement fictif.
+
+## Interface 0.4.2
+
+- Normalisation des alias GTA et des suffixes Legacy/Enhanced pour l’identification de la fiche du jeu de base. Le titre source est conservé.
+- Aperçu animé facultatif : image GIF admissible ou microtrailer WebM provenant du CDN officiel Steam. Les métadonnées EBML sont lues par plages exactes d’octets, avant tout accès au flux visuel. Le lecteur ne charge la vidéo que si les entrées Tracks confirment qu’il n’existe aucune piste audio. Échec de vérification, format inconnu ou CORS indisponible : aperçu non affiché. La lecture s’arrête à la fermeture de la fiche et respecte la préférence de réduction des animations.
+- Provenance du catalogue identifiable par numéro d’article et hôte. Aucun lien de téléchargement de copies non autorisées.
