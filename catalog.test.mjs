@@ -25,3 +25,17 @@ test('original article citations use only validated same-origin canonical post U
 test('cinematic heading keeps the edition without letting version metadata dominate',()=>{assert.deepEqual(headingParts('The Witcher 3: Wild Hunt – Complete Edition – GOG/Steam v4.00 + All DLCs + Bonus Content'),{title:'The Witcher 3: Wild Hunt',edition:'Complete Edition – GOG/Steam v4.00 + All DLCs + Bonus Content'});assert.deepEqual(headingParts('Grand Theft Auto V / GTA 5 (Legacy)'),{title:'Grand Theft Auto V',edition:'GTA 5 (Legacy)'});});
 
 test('backdrop is random per opening, excludes previous still, handles one or no image',()=>{const p=[{full:'a',thumb:'a1'},{full:'b',thumb:'b1'},{full:'c',thumb:'c1'}];assert.equal(pickBackdrop(p,null,()=>0).full,'a');assert.equal(pickBackdrop(p,null,()=>0.99).full,'c');assert.equal(pickBackdrop(p,'a',()=>0).full,'b');assert.equal(pickBackdrop(p,'a',()=>0.99).full,'c');assert.equal(pickBackdrop([p[0]],'a',()=>0).full,'a');assert.equal(pickBackdrop([],null),null);});
+import {suggestGameMatch} from './catalog.mjs';
+test('Palworld defaults to most probable exact game even with several results',()=>{
+ const found=[{id:'Q1',label:'Palworld',description:'jeu de survie en monde ouvert'},{id:'Q2',label:'Palworld',description:'bande originale du jeu vidéo'},{id:'Q3',label:'Palworld: Tides of Terraria',description:'jeu vidéo'}];
+ const m=suggestGameMatch('Palworld – v1.0.4.102642 + Bonus OST',found);assert.equal(m.selected.id,'Q1');assert.equal(m.confirmed,true);
+});
+test('identical game labels get explicit probable selection, unrelated candidates are not guessed',()=>{
+ const items=[{id:'Q1',label:'Star Wars Battlefront II',description:'jeu vidéo'},{id:'Q2',label:'Star Wars Battlefront II',description:'video game'}];
+ const m=suggestGameMatch('Star Wars Battlefront II',items);assert.equal(m.selected.id,'Q1');assert.equal(m.confirmed,false);
+ assert.equal(suggestGameMatch('Palworld',[{id:'Q3',label:'Unrelated game',description:'jeu vidéo'}]).selected,null);
+});
+test('a game description mentioning its studio is not confused with a studio entity',()=>{
+ const m=suggestGameMatch('Palworld',[{id:'Q42',label:'Palworld',description:'jeu vidéo développé par le studio Pocket Pair'},{id:'Q43',label:'Palworld',description:'studio de jeux vidéo'}]);
+ assert.equal(m.selected.id,'Q42');
+});
