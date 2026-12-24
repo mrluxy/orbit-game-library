@@ -259,3 +259,19 @@ html[dir=rtl] .hero-orbit{right:auto;left:10%}
 .language-switch select{height:30px;min-height:30px;line-height:1.2;padding:3px 1px}
 @media(max-width:900px){html[dir=rtl] .hero-orbit{right:auto;left:1%}}
 @media(max-width:650px){.topbar{flex-direction:column;align-items:stretch;gap:6px;padding:8px 0}.topbar .top-actions{width:100%;justify-content:flex-start;gap:6px;flex-wrap:wrap}.language-switch{padding:1px 5px}.language-switch select{width:auto;min-width:65px;max-width:100px;height:29px;min-height:29px}.connection{overflow:hidden;text-overflow:ellipsis;max-width:105px}html[dir=rtl] .hero-orbit{left:1%;right:auto}}
+
+/* Catalogue sources */
+#controls .section-title{flex-wrap:wrap}
+#sources-open{font-size:13px;padding:7px 14px}
+#settings .source-field{border:1px solid #49425f;border-radius:16px;padding:12px 16px}
+#settings #source-options label{display:flex;align-items:center;gap:12px;margin:0;padding:10px 0;cursor:pointer;overflow-wrap:anywhere}
+#settings #source-options label+label{border-top:1px solid #ffffff12}
+#settings #source-options input{width:18px;height:18px;flex:none;margin:0;accent-color:#9271ee}
+#source-options small{margin-inline-start:auto;color:#b9afd3}
+#source-error{color:#ffa7b5;margin:0}
+.source-switch{padding:16px clamp(16px,4vw,36px);background:#191629;border-bottom:1px solid #39334e}
+.source-buttons,.source-panel{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.source-buttons .btn[aria-selected=true]{background:#6947be;color:white;border-color:#ad94ff}
+.source-panel{margin-top:12px;justify-content:space-between;font-size:14px;overflow-wrap:anywhere}
+.source-count{display:inline-block;margin-top:6px;color:#c5afff}
+.nav[hidden],#live-toggle[hidden],.genre-wrap[hidden]{display:none}
