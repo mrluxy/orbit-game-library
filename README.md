@@ -77,3 +77,8 @@ Réorganisation de la fiche en une page éditoriale : bandeau cinématique et fa
 La version 0.5.3 priorise le bloc de popularité dans la colonne secondaire. Un [aperçu de test responsive](tests/mobile-preview.html) charge l’interface dans un viewport de largeur réglable, sans modifier l’affichage public normal.
 
 La version 0.5.4 affine l’ergonomie mobile : jaquette alignée avec le titre, boutons courts, synopsis dont on peut déplier la suite, et défilement limité à la fiche lorsqu’elle est ouverte.
+
+
+### Fiches et popularité (0.5.5)
+
+Aperçu animé visible directement sur téléphone lorsqu'un média admissible existe, avant les captures ; la vérification d'absence de piste audio reste obligatoire. La correspondance encyclopédique la plus plausible est automatiquement proposée (modifiable). Les tris distinguent explicitement la popularité cumulée FitGirl (completed déclarés), l'activité FitGirl (seeds + peers) et les deux mesures Steam. Les fiches affichent les deux rangs FitGirl globaux **sur les entrées éligibles effectivement mesurées**, calculés avant filtres ou pagination, avec leur dénominateur ; aucun rang n'est inventé pour une entrée non mesurée.
