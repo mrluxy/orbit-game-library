@@ -43,3 +43,8 @@ La navigation reprend les principes de collections filtrables de [GOG Galaxy](ht
 - Normalisation des alias GTA et des suffixes Legacy/Enhanced pour l’identification de la fiche du jeu de base. Le titre source est conservé.
 - Aperçu animé facultatif : image GIF admissible ou microtrailer WebM provenant du CDN officiel Steam. Les métadonnées EBML sont lues par plages exactes d’octets, avant tout accès au flux visuel. Le lecteur ne charge la vidéo que si les entrées Tracks confirment qu’il n’existe aucune piste audio. Échec de vérification, format inconnu ou CORS indisponible : aperçu non affiché. La lecture s’arrête à la fermeture de la fiche et respecte la préférence de réduction des animations.
 - Provenance du catalogue identifiable par numéro d’article et hôte. Aucun lien de téléchargement de copies non autorisées.
+
+## Interface 0.4.3
+
+- Bandeau cinématique : capture originale du jeu en arrière-plan, dégradé pour la lisibilité, jaquette, titre principal et mention d’édition séparée.
+- Attribution de l’article d’origine via le champ WordPress canonique `link`, validé sur la même origine et distinct des liens officiels de boutique. Aucun lien direct vers un fichier ou un torrent.
