@@ -48,3 +48,7 @@ La navigation reprend les principes de collections filtrables de [GOG Galaxy](ht
 
 - Bandeau cinématique : capture originale du jeu en arrière-plan, dégradé pour la lisibilité, jaquette, titre principal et mention d’édition séparée.
 - Attribution de l’article d’origine via le champ WordPress canonique `link`, validé sur la même origine et distinct des liens officiels de boutique. Aucun lien direct vers un fichier ou un torrent.
+
+## Interface 0.4.5
+
+La capture d’arrière-plan est tirée au hasard à chaque ouverture d’une fiche. Si plusieurs captures sont disponibles, la précédente est exclue ; une fiche qui n’en a qu’une la conserve.
