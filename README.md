@@ -59,3 +59,13 @@ La capture d’arrière-plan est tirée au hasard à chaque ouverture d’une fi
 - Rapprochement conservateur par titre normalisé exact, sans correspondance approximative. GTA V Legacy et Enhanced restent distincts. Il s'agit de joueurs Steam, pas de ventes ni de téléchargements du catalogue.
 - Actualisation par GitHub Actions sur runner standard public, toutes les six heures ; un cache de métadonnées publiques est rafraîchi de manière incrémentale et réconcilié intégralement chaque semaine. Échec ou index incomplet : la publication conserve le dernier résultat. Le navigateur lit uniquement le petit JSON validé de la branche `popularity-data`, et conserve son dernier cache local.
 - Les compteurs d’origine sont consultables à la demande dans la fiche. Leur intégration se limite aux données autorisées, sans proxy ni requête aux trackers. Les mesures du catalogue et de Steam restent distinctes.
+
+### Popularité source (0.5.1)
+
+Les compteurs de la source ne peuvent être intégrés qu’avec l’autorisation requise. Chaque mesure doit être validée avant publication ; une absence, plusieurs mesures incompatibles pour un article ou une valeur incertaine ne sont jamais assimilées à zéro. L’index ne contient ni fichier de jeu, ni lien direct de téléchargement.
+
+- **Popularité source · completed** : valeur rapportée par la source, décroissante ; activité rapportée comme départage. Mesures de 14 jours maximum.
+- **Activité source · seeds + peers** : somme de deux compteurs rapportés, sans prétendre mesurer les utilisateurs uniques. Mesures de 48 heures maximum.
+- Les tris s'appliquent à l'intégralité des entrées mesurées avant filtre et pagination ; la couverture et le caractère partiel sont visibles. La date de mesure réelle est issue de l'âge indiqué dans le badge, distincte de la récupération.
+- Le cache source partagé est séparé du cache Steam. Les mesures sont rafraîchies suivant un rythme borné, avec temporisation en cas de refus ou d’indisponibilité et arrêt en cas d’autorisation refusée. La couverture se construit progressivement.
+- Tests locaux : `node --test catalog.test.mjs popularity.test.mjs source-popularity.test.mjs` et `cd scripts && python3 -m unittest -v test_read_source_stats.py`. Les opérations de maintenance exigent l’autorisation du fournisseur.
