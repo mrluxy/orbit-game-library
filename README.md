@@ -10,7 +10,7 @@
     <a href="README.fr.md"><img src="https://img.shields.io/badge/FRAN%C3%87AIS-29243C?style=for-the-badge&logoColor=white" alt="Lire en français"></a>
   </p>
   <p>
-    <img src="https://img.shields.io/badge/Interface-v0.7.7-8E72ED?style=flat-square" alt="Interface v0.7.7">
+    <img src="https://img.shields.io/badge/Interface-v0.7.8-8E72ED?style=flat-square" alt="Interface v0.7.8">
     <img src="https://img.shields.io/badge/JavaScript-native-F7DF1E?style=flat-square&logo=javascript&logoColor=black" alt="Vanilla JavaScript">
     <img src="https://img.shields.io/badge/GitHub_Pages-live-69D5B4?style=flat-square&logo=githubpages&logoColor=white" alt="Live on GitHub Pages">
     <img src="https://img.shields.io/badge/Account-not_required-302D41?style=flat-square" alt="No account required">

@@ -54,8 +54,10 @@ function paintBentoArt(){
    const game=rows.find(x=>String(x.id)===poster.dataset.game),pictures=game?mediaGallery.get(coverKey(game))||[]:[];
    const picture=pictures.length?pictures[0]:null;if(!picture||existing)return;
    const img=el('img','bento-image');img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
-   img.addEventListener('load',()=>{if(img.isConnected)poster.classList.add('has-bento-art');});img.addEventListener('error',()=>{img.remove();poster.classList.remove('has-bento-art');});
-   img.src=picture.thumb;poster.append(img);
+   img.addEventListener('load',()=>{if(img.isConnected)poster.classList.add('has-bento-art');});
+   const primary=picture.full||picture.thumb;let retried=false;
+   img.addEventListener('error',()=>{if(!retried&&picture.thumb&&primary!==picture.thumb){retried=true;img.src=picture.thumb;return;}img.remove();poster.classList.remove('has-bento-art');});
+   img.src=primary;poster.append(img);
  });
 }
 function el(tag,cls,text){const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;}

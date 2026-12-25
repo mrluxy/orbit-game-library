@@ -11,7 +11,7 @@ test('all three saved modes work and invalid legacy preferences fall back to car
 });
 test('bento and portrait layout rules use distinct responsive dimensions',()=>{
  const css=readFileSync(new URL('./style.css',import.meta.url),'utf8');
- assert.match(css,/\.catalog\.grid \.poster\{height:auto;aspect-ratio:2\/3/);
+ assert.match(css,/\.catalog\.grid \.poster\{height:auto;aspect-ratio:3\/4/);
  assert.match(css,/\.catalog\.bento .+grid-column:span 2;grid-row:span 2/);
  assert.match(css,/\.catalog\.list \.poster \.cover-image\{object-fit:contain/);
 });
