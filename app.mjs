@@ -2,7 +2,7 @@ import {feeds,identity,parseFeed,combine,catalogueTaxonomy,steamChartRows,wordpr
 import {buildReferenceIndex,referenceFor,enrichFromReference,officialCoverURLs,decodeReferenceResponse} from './reference-metadata.mjs?v=7.2';
 import {createStoreLoader,fetchStorePart,enrichFromStore,storeCovers} from './steam-metadata.mjs?v=7.5';
 import {buildConsoleIndex,enrichConsoleGenres,consoleTitles,consoleGenres} from './console-metadata.mjs?v=7.5';
-import {locale,wikiLanguage,t,initLocale} from './i18n.mjs?v=7.5';
+import {locale,wikiLanguage,t,initLocale} from './i18n.mjs?v=7.6';
 import {PAGE_SIZE,DEFAULT_SOURCE,DEMO_SOURCE,validateSource,decode,normalize,parsePost,parseTerm,unique,queryPosts,localFilter,isAnnouncement,demoRows,tagsDemo,safeImageUrl,lookupTitle,sortTags,screenshotPair,storefrontLinks,publicGameLinks,safeMicrotrailer,inspectVideoOnlyWebm,sourceArticleUrl,headingParts,pickBackdrop,safePublishedStatsImage,suggestGameMatch,announcementCategoryIds,postIsNews} from './catalog.mjs?v=7.2';
 import {DATA_URL,MAX_AGE_MS,validateSnapshot,popularityRows} from './popularity.mjs?v=5.2';
 import {validateSourceSnapshot,sourcePopularityRows,eligibleSourceRows,sourceGameRank,sourceRankMap} from './source-popularity.mjs?v=5.5';
@@ -60,7 +60,7 @@ function coverCandidates(game){
   const now=Date.now();return [...new Set(urls.filter(url=>url&&now-(coverFailures.get(url)||0)>1800000))];
 }
 function rememberCoverFailure(url){if(!url)return;coverFailures.set(url,Date.now());while(coverFailures.size>2000)coverFailures.delete(coverFailures.keys().next().value);}
-function loadCoverCandidates(img,candidates,{onload,onfail}={}){let i=0;img.addEventListener('load',()=>{if(/\.riotpixels\.net\//i.test(candidates[i]))img.title=t('Capture du jeu · jaquette indisponible');if(/\/header\.(?:jpg|jpeg|png|webp)$/i.test(candidates[i]))img.classList.add('cover-header');onload?.();});img.addEventListener('error',()=>{rememberCoverFailure(candidates[i]);if(++i<candidates.length)img.src=candidates[i];else onfail?.();});img.src=candidates[0];}
+function loadCoverCandidates(img,candidates,{onload,onfail}={}){let i=0;img.addEventListener('load',()=>{if(/\.riotpixels\.net\//i.test(candidates[i]))img.title=t('Capture du jeu · jaquette indisponible');if(/\/header\.(?:jpg|jpeg|png|webp)$/i.test(candidates[i]))img.classList.add('cover-header');if(img.naturalWidth>img.naturalHeight*1.35)img.classList.add('cover-landscape');else if(img.naturalWidth>0)img.classList.add('cover-portrait');onload?.();});img.addEventListener('error',()=>{rememberCoverFailure(candidates[i]);if(++i<candidates.length)img.src=candidates[i];else onfail?.();});img.src=candidates[0];}
 function paintVisibleCovers(){for(const visual of document.querySelectorAll('#catalog .poster')){const game=rows.find(x=>String(x.id)===visual.dataset.game);if(game)applyCover(visual,game);}}
 
 const savedMetadata=load('gameMetadata.v1',{});const encyclopediaCache=savedMetadata&&typeof savedMetadata==='object'&&!Array.isArray(savedMetadata)?savedMetadata:{};
@@ -105,21 +105,49 @@ function sourceOptions(){
   $('source-error').textContent='';
 }
 function sourceTabs(game,target){
-  if(!game.variants)return;
+  if(game.upcoming)return ()=>{};
+  const variants=game.variants?.length?game.variants:[{key:'wp',name:source===DEFAULT_SOURCE?'FitGirl':source===DEMO_SOURCE?t('Mode démo'):new URL(source).hostname,releases:[{release:game.title,date:game.date}]}];
+  if(source===DEMO_SOURCE)return ()=>{};
   const area=el('section','source-switch'),bar=el('div','source-buttons'),panel=el('div','source-panel');
+  const heading=el('div','source-heading');heading.append(el('h3','',t('Sources')),el('span','source-total',fmt.format(variants.length)));
   bar.setAttribute('role','tablist');bar.setAttribute('aria-label',t('Sources'));
   panel.id='source-panel';panel.setAttribute('role','tabpanel');
+  let selected=0,article=null;
   function select(index){
-    const v=game.variants[index];
+    selected=index;
+    const v=variants[index],releases=v.releases||[v];
     [...bar.children].forEach((b,i)=>{
       b.setAttribute('aria-selected',String(index===i));b.tabIndex=i===index?0:-1;
     });
     panel.setAttribute('aria-labelledby','source-tab-'+index);
-    panel.replaceChildren(...(v.releases||[v]).map(release=>{
-      const line=el('div','source-release');line.append(el('strong','',release.release),el('span','muted',[dateFmt(release.date),release.size].filter(Boolean).join(' · ')));return line;
-    }));
+    const provenance=el('div','source-provenance'),identity=el('div','source-identity');
+    identity.append(el('strong','',v.name),el('small','',fmt.format(releases.length)+' '+t(releases.length===1?'publication':'publications')));
+    provenance.append(identity);
+    const url=v.key==='wp'?article:null;
+    if(url){
+      const link=el('a','btn source-page-link',t('Article d’origine ↗'));
+      link.href=url;link.target='_blank';link.rel='noopener noreferrer';provenance.append(link);
+    }else if(v.key!=='wp'){
+      const note=el('small','source-no-article',t('Lien de publication non fourni'));
+      identity.append(note);
+      const link=el('a','btn source-page-link',t('Répertoire des sources ↗'));
+      link.href='https://library.hydra.wiki/sources/';link.target='_blank';link.rel='noopener noreferrer';
+      provenance.append(link);
+    }
+    const list=el('div','source-releases');
+    const releaseRow=release=>{
+      const line=el('div','source-release'),meta=el('span','muted');
+      meta.textContent=[dateFmt(release.date),release.size].filter(Boolean).join(' · ');
+      line.append(el('strong','',release.release),meta);return line;
+    };
+    list.append(releaseRow(releases[0]));
+    if(releases.length>1){
+      const more=el('details','source-more');more.append(el('summary','',t('Autres publications')+' · '+fmt.format(releases.length-1)));
+      more.append(...releases.slice(1).map(releaseRow));list.append(more);
+    }
+    panel.replaceChildren(provenance,list);
   }
-  game.variants.forEach((v,i)=>{
+  variants.forEach((v,i)=>{
     const b=el('button','btn',v.name);b.type='button';b.id='source-tab-'+i;
     b.setAttribute('role','tab');b.setAttribute('aria-controls',panel.id);
     b.onclick=()=>select(i);
@@ -130,7 +158,8 @@ function sourceTabs(game,target){
     };
     bar.append(b);
   });
-  area.append(bar,panel);select(0);target.append(area);
+  area.append(heading,bar,panel);select(0);target.append(area);
+  return value=>{if(article===value)return;article=value;select(selected);};
 }
 async function loadCombined(force){
   const active=source,revision=statesRevision;
@@ -334,7 +363,7 @@ function coverKey(game){return game.external?`${source}|external|${game.match||i
   loadCoverCandidates(img,candidates,{onload:()=>visual.classList.add('has-cover'),onfail:()=>{img.remove();visual.classList.remove('has-cover');if(!game.external&&!coverUrls.has(coverKey(game))&&!mediaPending.has(coverKey(game)))void loadCovers();}});visual.prepend(img);
 }
 function makeNewsCard(post){const card=el('article','news-card');const kind=post.categories.some(id=>/digest/i.test(catMap().get(id)||''))?t('Digest des mises à jour'):t('Actualité / annonce');const meta=el('div','news-meta');meta.append(el('span','news-kind',kind),el('time','',dateFmt(post.date)));if(newlySeen.has(post.id)&&Date.now()-newlySeen.get(post.id)<30*60*1000)meta.append(el('span','news-fresh',t('Nouveau')));card.append(meta,el('h3','news-title',post.title));if(/^Upcoming Repacks$/i.test(post.title)){const button=el('button','btn news-link',t('Voir les prochains repacks'));button.type='button';button.addEventListener('click',()=>selectView('upcoming'));card.append(button);return card;}const href=sourceArticleUrl(post.link,source,post.id);if(href){const link=el('a','btn news-link',t('Lire sur la source ↗'));link.href=href;link.target='_blank';link.rel='noopener noreferrer';card.append(link);}return card;}
-function makeCard(game){const card=el('article','card'+(game.upcoming?' upcoming-game-card':''));card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label',t('Afficher la fiche ')+game.title);const visual=el('div','poster');visual.dataset.game=String(game.id);visual.style.setProperty('--h',String(((game.upcoming?game.position:game.id)*73)%360));visual.append(el('span','mono',game.title.split(/\s+/).slice(0,2).map(s=>s[0]?.toUpperCase()??'').join('')||'◉'),el('span','ordinal',game.upcoming?t('Annoncé · Métadonnées'):t('Jeu · Métadonnées'))); applyCover(visual,game);if(newlySeen.has(game.id)&&Date.now()-newlySeen.get(game.id)<30*60*1000){const fresh=el('span','new-release-badge',t('Nouveau'));visual.append(fresh);}const fav=el('button','favorite',favorites[favoriteKey(game)]?'♥':'♡');fav.type='button';fav.setAttribute('aria-pressed',String(!!favorites[favoriteKey(game)]));fav.setAttribute('aria-label',t('Favori : ')+game.title);fav.addEventListener('click',e=>{e.stopPropagation();toggleFav(game,fav);});if(game.upcoming)visual.append(el('span','upcoming-badge',t('À venir')));const info=el('div','card-info');info.append(el('p','card-title',game.title));const chips=el('div','tags');for(const t of game.tags.slice(0,3)){const name=termMap().get(t);if(name)chips.append(el('span','tag',name));}if(game.upcoming){for(const name of (game.upcomingMeta?.genres||[]).slice(0,3))chips.append(el('span','tag',t(name)));info.append(chips,el('div','card-date',game.upcomingMeta?t('Annoncé · Steam'):t('Annoncé · fiche à identifier')));}else info.append(chips,el('div','card-date',dateFmt(game.date)));if(game.variants)info.append(el('span','tag source-count',game.variants.length>1?fmt.format(game.variants.length)+t(' sources'):game.variants[0].name));if(game.popularity){const p=game.popularity;const badge=el('div','popularity-badge',fmt.format(p.players)+t(' joueurs Steam · pic 24 h ')+fmt.format(p.peak24h));badge.title=t('Rang Steam #')+p.rank+' · '+p.name;info.append(badge);}if(game.sourceStats){const s=game.sourceStats;const badge=el('div','popularity-badge');if(game.sourceRank){const rank=el('strong','card-source-rank','#'+fmt.format(game.sourceRank.rank)+' / '+fmt.format(game.sourceRank.total)+' · ');badge.append(rank);}badge.append(document.createTextNode(fmt.format(s.completed)+' completed · '+fmt.format(s.seeds)+' seeds · '+fmt.format(s.peers)+' peers'));badge.title=t('Mesure source du ')+statsDate(s.observedAt)+t(' · rang avant filtres');info.append(badge);}card.append(visual,info);if(!game.upcoming)card.append(fav);card.addEventListener('click',()=>detail(game));card.addEventListener('keydown',e=>{if(e.target===card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();detail(game);}});return card;}
+function makeCard(game){const card=el('article','card'+(game.upcoming?' upcoming-game-card':''));card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label',t('Afficher la fiche ')+game.title);const visual=el('div','poster');visual.dataset.game=String(game.id);visual.style.setProperty('--h',String(((game.upcoming?game.position:game.id)*73)%360));visual.append(el('span','mono',game.title.split(/\s+/).slice(0,2).map(s=>s[0]?.toUpperCase()??'').join('')||'◉'),el('span','ordinal',game.upcoming?t('Annoncé · Métadonnées'):t('Jeu · Métadonnées'))); applyCover(visual,game);if(newlySeen.has(game.id)&&Date.now()-newlySeen.get(game.id)<30*60*1000){const fresh=el('span','new-release-badge',t('Nouveau'));visual.append(fresh);}const fav=el('button','favorite',favorites[favoriteKey(game)]?'♥':'♡');fav.type='button';fav.setAttribute('aria-pressed',String(!!favorites[favoriteKey(game)]));fav.setAttribute('aria-label',t('Favori : ')+game.title);fav.addEventListener('click',e=>{e.stopPropagation();toggleFav(game,fav);});if(game.upcoming)visual.append(el('span','upcoming-badge',t('À venir')));const info=el('div','card-info');const parts=headingParts(game.title),name=parts.title||game.title;const cardTitle=el('p','card-title',name);cardTitle.title=game.title;const edition=el('span','card-edition',parts.edition||'');edition.title=parts.edition;const titleBlock=el('div','card-title-block');titleBlock.append(cardTitle);if(parts.edition)titleBlock.append(edition);info.append(titleBlock);const chips=el('div','tags');for(const t of game.tags.slice(0,3)){const name=termMap().get(t);if(name)chips.append(el('span','tag',name));}if(game.upcoming){for(const name of (game.upcomingMeta?.genres||[]).slice(0,3))chips.append(el('span','tag',t(name)));info.append(chips,el('div','card-date',game.upcomingMeta?t('Annoncé · Steam'):t('Annoncé · fiche à identifier')));}else{const meta=el('div','card-meta');meta.append(el('time','card-date',dateFmt(game.date)));if(game.variants?.length){const label=game.variants.length>1?fmt.format(game.variants.length)+t(' sources'):game.variants[0].name;const badge=el('span','source-count',label);badge.title=game.variants.map(v=>v.name).join(' · ');meta.append(badge);}info.append(chips,meta);}if(game.popularity){const p=game.popularity;const badge=el('div','popularity-badge',fmt.format(p.players)+t(' joueurs Steam · pic 24 h ')+fmt.format(p.peak24h));badge.title=t('Rang Steam #')+p.rank+' · '+p.name;info.append(badge);}if(game.sourceStats){const s=game.sourceStats;const badge=el('div','popularity-badge');if(game.sourceRank){const rank=el('strong','card-source-rank','#'+fmt.format(game.sourceRank.rank)+' / '+fmt.format(game.sourceRank.total)+' · ');badge.append(rank);}badge.append(document.createTextNode(fmt.format(s.completed)+' completed · '+fmt.format(s.seeds)+' seeds · '+fmt.format(s.peers)+' peers'));badge.title=t('Mesure source du ')+statsDate(s.observedAt)+t(' · rang avant filtres');info.append(badge);}card.append(visual,info);if(!game.upcoming)card.append(fav);card.addEventListener('click',()=>detail(game));card.addEventListener('keydown',e=>{if(e.target===card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();detail(game);}});return card;}
 async function wikiEntities(ids,props){const url=new URL('https://www.wikidata.org/w/api.php');url.search=new URLSearchParams({action:'wbgetentities',ids:ids.join('|'),props,languages:[...new Set([wikiLanguage,'en','fr'])].join('|'),sitefilter:[...new Set([wikiLanguage,'en','fr'])].map(x=>x+'wiki').join('|'),format:'json',origin:'*'});const r=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(12000)});if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();if(!d.entities)throw new Error('Réponse inattendue');return d.entities;}
 async function wikiSynopsis(id){const entity=(await wikiEntities([id],'sitelinks'))[id];const site=entity?.sitelinks?.[wikiLanguage+'wiki']||entity?.sitelinks?.enwiki||entity?.sitelinks?.frwiki;if(!site)return null;const lang=site.site.replace(/wiki$/,'');if(!/^(?:fr|en|hi|tl|pt|ar|bn)$/.test(lang))return null;const url=new URL(`https://${lang}.wikipedia.org/w/api.php`);url.search=new URLSearchParams({action:'query',titles:site.title,prop:'extracts',exintro:'1',explaintext:'1',exsentences:'3',format:'json',origin:'*'});const r=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(12000)});if(!r.ok)return null;const data=await r.json();const page=Object.values(data.query?.pages??{})[0];if(!page?.extract)return null;return {text:page.extract,url:`https://${lang}.wikipedia.org/wiki/${encodeURIComponent(site.title.replaceAll(' ','_'))}`,lang};}
 function wikiDate(v){if(!v?.time)return '';const match=String(v.time).match(/^\+?(\d{4})-(\d{2})-(\d{2})/);if(!match)return '';const [,year,month,day]=match;if(v.precision<=9||month==='00')return year;if(v.precision===10||day==='00'){return new Intl.DateTimeFormat(locale,{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(`${year}-${month}-01T00:00:00Z`));}return new Intl.DateTimeFormat(locale,{dateStyle:'long',timeZone:'UTC'}).format(new Date(`${year}-${month}-${day}T00:00:00Z`));}
@@ -392,7 +421,7 @@ function detail(game){
   paintFavorite();
   fav.addEventListener('click',()=>{toggleFav(game);paintFavorite();if(view!=='favorites')render();});
   const actions=el('div','game-header-actions'),origin=el('span','game-origin');
-  if(!game.upcoming)actions.append(fav);actions.append(origin);title.append(actions);head.append(cover,title);target.append(head);sourceTabs(game,target);
+  if(!game.upcoming)actions.append(fav);actions.append(origin);title.append(actions);head.append(cover,title);target.append(head);const updateSourceArticle=sourceTabs(game,target);
   let openingBackdrop=null,paintedBackdrop=null;
   function paintHero(pictures=[]){
     const key=coverKey(game);
@@ -409,7 +438,7 @@ function detail(game){
     img.src=candidates[0];backdrop.replaceChildren(img);
   }
   function paintOrigin(){
-    origin.replaceChildren();const url=game.upcoming?game.upcomingSource:articleUrls.get(coverKey(game));if(!url)return;
+    origin.replaceChildren();const url=game.upcoming?game.upcomingSource:articleUrls.get(coverKey(game));updateSourceArticle(url||null);if(!url)return;
     const a=el('a','btn source-citation',game.upcoming?t('Liste originale ↗'):new URL(url).hostname==='fitgirl-repacks.site'?t('Source : FitGirl ↗'):t('Article d’origine ↗'));
     a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.title=t('Article d’origine : ')+new URL(url).hostname;origin.append(a);
   }
@@ -500,7 +529,7 @@ function detail(game){
   if(!game.upcoming)paintSteamStats((game.external?null:matchingRow(popularitySnapshot)?.popularity)||game.popularity,popularitySnapshot?.observedAt);
   paintSourceStats();
 
-  const official=el('section','info-section detail-links');official.append(el('h3','detail-section-title',t('Liens utiles')));
+  const official=el('section','info-section detail-links');official.append(el('h3','detail-section-title',t('Boutiques et références')));
   const linkGrid=el('div','game-links');official.append(linkGrid);sideColumn.append(official);
   function renderLinks(ids={},summary=null){
     linkGrid.replaceChildren();

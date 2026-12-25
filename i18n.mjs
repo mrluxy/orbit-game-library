@@ -1,4 +1,4 @@
-import {MESSAGES} from './locale-messages.mjs?v=7.5';
+import {MESSAGES} from './locale-messages.mjs?v=7.6';
 export const LANGUAGES={
  fr:{name:'Français',index:-1,dir:'ltr',wiki:'fr'},
  en:{name:'English',index:0,dir:'ltr',wiki:'en'},

@@ -2700,5 +2700,11 @@ export const MESSAGES={
 "Jaquette du jeu de base":["Base game cover", "मूल गेम का कवर", "Cover ng base game", "Capa do jogo base", "غلاف اللعبة الأساسية", "মূল গেমের প্রচ্ছদ"],
 "Capture du jeu · jaquette indisponible":["Game screenshot · cover unavailable", "गेम का स्क्रीनशॉट · कवर उपलब्ध नहीं", "Screenshot ng laro · walang cover", "Captura do jogo · capa indisponível", "لقطة من اللعبة · الغلاف غير متاح", "গেমের স্ক্রিনশট · প্রচ্ছদ অনুপলব্ধ"],
 "Enrichissement des jaquettes et des genres…":["Enriching covers and genres…", "कवर और शैली जोड़ी जा रही हैं…", "Dinadagdagan ang mga cover at genre…", "Enriquecendo capas e gêneros…", "جارٍ إثراء الأغلفة والأنواع…", "প্রচ্ছদ ও ঘরানা সমৃদ্ধ করা হচ্ছে…"],
-"Index des métadonnées partiel":["Partial metadata index", "आंशिक मेटाडेटा इंडेक्स", "Bahagyang metadata index", "Índice de metadados parcial", "فهرس بيانات وصفية جزئي", "আংশিক মেটাডেটা সূচি"]
+"Index des métadonnées partiel":["Partial metadata index", "आंशिक मेटाडेटा इंडेक्स", "Bahagyang metadata index", "Índice de metadados parcial", "فهرس بيانات وصفية جزئي", "আংশিক মেটাডেটা সূচি"],
+"publication":["release", "प्रकाशन", "release", "publicação", "إصدار", "প্রকাশনা"],
+"publications":["releases", "प्रकाशन", "release", "publicações", "إصدارات", "প্রকাশনা"],
+"Lien de publication non fourni":["Publication URL not supplied", "प्रकाशन लिंक उपलब्ध नहीं", "Walang link ng paglalathala", "Link da publicação não fornecido", "رابط النشر غير متوفر", "প্রকাশনার লিংক দেওয়া হয়নি"],
+"Boutiques et références":["Stores and references", "स्टोर और संदर्भ", "Mga tindahan at sanggunian", "Lojas e referências", "المتاجر والمراجع", "স্টোর ও তথ্যসূত্র"],
+"Répertoire des sources ↗":["Source directory ↗", "स्रोत निर्देशिका ↗", "Direktoryo ng mga source ↗", "Diretório de fontes ↗", "دليل المصادر ↗", "উৎস নির্দেশিকা ↗"],
+"Autres publications":["Other releases", "अन्य प्रकाशन", "Ibang release", "Outras publicações", "إصدارات أخرى", "অন্যান্য প্রকাশনা"]
 };
