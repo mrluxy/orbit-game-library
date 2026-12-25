@@ -1,6 +1,7 @@
 import {feeds,identity,parseFeed,combine,catalogueTaxonomy,steamChartRows,wordpressIndex,seededWordpressIndex,cachedReader} from './sources.mjs?v=7.2';
 import {buildReferenceIndex,referenceFor,enrichFromReference,officialCoverURLs,decodeReferenceResponse} from './reference-metadata.mjs?v=7.2';
-import {locale,wikiLanguage,t,initLocale} from './i18n.mjs?v=7.3';
+import {createStoreLoader,fetchStorePart,enrichFromStore,storeCovers} from './steam-metadata.mjs?v=7.4';
+import {locale,wikiLanguage,t,initLocale} from './i18n.mjs?v=7.4';
 import {PAGE_SIZE,DEFAULT_SOURCE,DEMO_SOURCE,validateSource,decode,normalize,parsePost,parseTerm,unique,queryPosts,localFilter,isAnnouncement,demoRows,tagsDemo,safeImageUrl,lookupTitle,sortTags,screenshotPair,storefrontLinks,publicGameLinks,safeMicrotrailer,inspectVideoOnlyWebm,sourceArticleUrl,headingParts,pickBackdrop,safePublishedStatsImage,suggestGameMatch,announcementCategoryIds,postIsNews} from './catalog.mjs?v=7.2';
 import {DATA_URL,MAX_AGE_MS,validateSnapshot,popularityRows} from './popularity.mjs?v=5.2';
 import {validateSourceSnapshot,sourcePopularityRows,eligibleSourceRows,sourceGameRank,sourceRankMap} from './source-popularity.mjs?v=5.5';
@@ -20,6 +21,11 @@ const cacheRead=cachedReader(statsStorage);
 const states=new Map();
 let joined=null,joining=null,joinedTags=[],wpTerms=[],termsPending=null;
 let referenceIndex=null,referenceRequest=null,referenceRetryAt=0;
+const storeLoader=createStoreLoader({fetchPart:fetchStorePart});let storeLoadState='idle';
+function annotateStore(game){if(!game||game.upcoming)return null;return enrichFromStore(game,storeLoader.index);}
+function annotateAllGames(index){if(!joined)return;for(const game of joined){annotateStore(game);if(index)annotateReference(game,index);applyVerifiedMetadata(game);}joinedTags=catalogueTaxonomy(joined,wpTerms);}
+function refreshStoreMetadata(revision){if(revision!==statesRevision||!joined)return;annotateAllGames(referenceIndex);if(!loading&&!editorial(view)&&view!=='stats')void loadPage();}
+
 const coverFailures=new Map(),mediaPending=new Map(),mediaRetryAt=new Map();
 function readReferenceIndex(){
   if(referenceIndex)return Promise.resolve(referenceIndex);
@@ -33,13 +39,13 @@ function readReferenceIndex(){
   }catch{referenceRetryAt=Date.now()+300000;return null;}finally{referenceRequest=null;}})();return referenceRequest;
 }
 function annotateReference(game,index){if(!game||game.upcoming)return null;return enrichFromReference(game,index);}
-function referenceCover(game){const user=verifiedMetadata(game),ref=game.referenceMeta||referenceFor(referenceIndex,game.title);return officialCoverURLs(user?.appid||ref?.appid);}
+function referenceCover(game){const user=verifiedMetadata(game),ref=game.referenceMeta||referenceFor(referenceIndex,game.title),store=game.storeMeta||storeLoader.index.find(game.title);if(user?.appid&&store?.appid!==Number(user.appid))return officialCoverURLs(user.appid);return [...new Set([...storeCovers(store),...officialCoverURLs(user?.appid||ref?.appid)])];}
 function coverCandidates(game){
   const urls=[coverUrls.get(coverKey(game)),...(game.upcoming?[game.upcomingMeta?.cover]:referenceCover(game)),...(mediaGallery.get(coverKey(game))||[]).slice(0,2).map(p=>p.thumb)];
   const now=Date.now();return [...new Set(urls.filter(url=>url&&now-(coverFailures.get(url)||0)>1800000))];
 }
 function rememberCoverFailure(url){if(!url)return;coverFailures.set(url,Date.now());while(coverFailures.size>2000)coverFailures.delete(coverFailures.keys().next().value);}
-function loadCoverCandidates(img,candidates,{onload,onfail}={}){let i=0;img.addEventListener('load',()=>{if(/\.riotpixels\.net\//i.test(candidates[i]))img.title=t('Capture du jeu · jaquette indisponible');onload?.();});img.addEventListener('error',()=>{rememberCoverFailure(candidates[i]);if(++i<candidates.length)img.src=candidates[i];else onfail?.();});img.src=candidates[0];}
+function loadCoverCandidates(img,candidates,{onload,onfail}={}){let i=0;img.addEventListener('load',()=>{if(/\.riotpixels\.net\//i.test(candidates[i]))img.title=t('Capture du jeu · jaquette indisponible');if(/\/header\.(?:jpg|jpeg|png|webp)$/i.test(candidates[i]))img.classList.add('cover-header');onload?.();});img.addEventListener('error',()=>{rememberCoverFailure(candidates[i]);if(++i<candidates.length)img.src=candidates[i];else onfail?.();});img.src=candidates[0];}
 function paintVisibleCovers(){for(const visual of document.querySelectorAll('#catalog .poster')){const game=rows.find(x=>String(x.id)===visual.dataset.game);if(game)applyCover(visual,game);}}
 
 const savedMetadata=load('gameMetadata.v1',{});const encyclopediaCache=savedMetadata&&typeof savedMetadata==='object'&&!Array.isArray(savedMetadata)?savedMetadata:{};
@@ -114,6 +120,8 @@ function sourceTabs(game,target){
 async function loadCombined(force){
   const active=source,revision=statesRevision;
   const referenceTask=readReferenceIndex();
+  if(storeLoadState!=='complete')storeLoadState='loading';
+  const storeTask=storeLoader.hot();
   const signal=indexController.signal;
   const list=[{key:'wp',name:active===DEFAULT_SOURCE?'FitGirl':new URL(active).hostname,url:active},...feeds].filter(f=>visible.has(f.key));
   const results=await Promise.all(list.map(async f=>{
@@ -152,12 +160,15 @@ async function loadCombined(force){
       }
     }
   }
-  const ready=referenceIndex||await Promise.race([referenceTask,new Promise(resolve=>setTimeout(()=>resolve(null),1200))]);
+  // Initial source display waits at most a short interval for local static metadata.
+  const hotReady=await Promise.race([storeTask.then(()=>true),new Promise(resolve=>setTimeout(()=>resolve(false),1200))]);
   if(revision!==statesRevision)return;
-  for(const game of joined){if(ready)annotateReference(game,ready);applyVerifiedMetadata(game);}
-  joinedTags=catalogueTaxonomy(joined,wpTerms);
-  if(!ready)referenceTask.then(index=>{if(index&&revision===statesRevision&&joined){for(const game of joined){annotateReference(game,index);applyVerifiedMetadata(game);}joinedTags=catalogueTaxonomy(joined,wpTerms);if(!loading&&!editorial(view)&&view!=='stats')void loadPage();}});
-
+  annotateAllGames(referenceIndex);
+  if(!hotReady)storeTask.then(()=>refreshStoreMetadata(revision));
+  if(!referenceIndex)referenceTask.then(index=>{if(index)refreshStoreMetadata(revision);});
+  // The full independent catalogue is loaded once in the background. Every source
+  // gets the same coverage; disabling the WordPress provider never disables this path.
+  storeTask.then(()=>revision===statesRevision&&joined?.length?storeLoader.cold():null).then(index=>{if(index){storeLoadState=[...Array.from({length:3},(_,n)=>'hot-'+n),...Array.from({length:12},(_,n)=>'cold-'+n)].every(name=>index.hasPart(name))?'complete':'partial';refreshStoreMetadata(revision);}});
   // A favorite first saved from JSON can gain a WordPress id later.
   let changed=false;
   for(const game of joined){
@@ -196,6 +207,7 @@ async function combinedPage(p,token,force){
   rows=list.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE);
   loading=false;
   setConnection(fmt.format(state.count)+' / '+fmt.format(visible.size)+t(' sources'));
+  if(storeLoadState==='loading'&&joined.length)state.warnings.push(t('Enrichissement des jaquettes et des genres…'));else if(storeLoadState==='partial')state.warnings.push(t('Index des métadonnées partiel'));
   showStatus(state.warnings.join(' • '));
   render();
 }
@@ -317,7 +329,7 @@ async function fillReferenceGaps(token){
   if(gapRunning||token!==generation||document.hidden)return;gapRunning=true;let changed=false;
   try{const ref=await readReferenceIndex();if(token!==generation||document.hidden)return;
     const day=new Date().toISOString().slice(0,10);if(gapDaily.day!==day)gapDaily={day,count:0};
-    const query=normalize($('search').value);let attempts=gapAttempts.get(query)||0;if(attempts>=4)return;const candidates=rows.filter(game=>{const key=game.match||identity(game.title),meta=referenceFor(ref,game.title);return !game.upcoming&&!verifiedMetadata(game)&&(!meta?.appid||!meta?.genres.length)&&Date.now()-(gapMisses.get(key)||0)>86400000;}).slice(0,4-attempts);
+    const query=normalize($('search').value);let attempts=gapAttempts.get(query)||0;if(attempts>=4)return;const candidates=rows.filter(game=>{const key=game.match||identity(game.title),meta=referenceFor(ref,game.title),store=game.storeMeta||storeLoader.index.find(game.title);return !game.upcoming&&!verifiedMetadata(game)&&(!store||!storeCovers(store).length||!store.genres.length)&&(!meta?.appid||!meta?.genres.length)&&Date.now()-(gapMisses.get(key)||0)>86400000;}).slice(0,4-attempts);
     for(const game of candidates){if(token!==generation||document.hidden||gapDaily.count>=20||attempts>=4)break;const key=game.match||identity(game.title);gapAttempts.set(query,++attempts);gapDaily.count++;save('referenceSearchBudget',gapDaily);let qid=referenceFor(ref,game.title)?.qid;
       try{if(!qid){const found=await lookupGameCandidates(lookupTitle(game.title)),match=suggestGameMatch(game.title,found);if(!match.confirmed||identity(match.selected?.label)!==identity(game.title)){gapMisses.set(key,Date.now());continue;}qid=match.selected.id;}
         const details=await wikidataDetails(qid);const ids=details.steam||[],names=details.genreNames||[];if(!ids.length&&!names.length){gapMisses.set(key,Date.now());continue;}
@@ -485,7 +497,10 @@ function detail(game){
       a.append(mark,caption,el('span','link-arrow','↗'));linkGrid.append(a);
     }
   }
-  renderLinks();
+  const initialStore=game.storeMeta||storeLoader.index.find(game.title);
+  if(initialStore?.appid)renderLinks({steam:[String(initialStore.appid)]});else renderLinks();
+  function paintStoreFacts(){const meta=game.storeMeta||storeLoader.index.find(game.title);if(!meta)return false;const fields=[];if(meta.genres.length)fields.push({label:t('Genre'),value:meta.genres.map(t).join(' · ')});if(fields.length)renderFacts(fields);if(meta.appid)renderLinks({steam:[String(meta.appid)]});return fields.length>0;}
+  if(initialStore)paintStoreFacts();
   layout.append(mainColumn,sideColumn);target.append(layout);
   const disclosures=el('details','details-disclosure detail-publication');
   disclosures.append(el('summary','',t('Informations sur la publication')));
@@ -530,7 +545,7 @@ function detail(game){
     if(!still())return;
     picker.replaceChildren();
     const proposed=suggestGameMatch(game.upcoming?cleanUpcomingTitle(game.title):game.title,found),candidates=proposed.items;
-    if(!candidates.length){showNoSynopsis(t('Aucune fiche encyclopédique correspondante trouvée.'));factState.textContent=t('Informations encyclopédiques indisponibles.');return;}
+    if(!candidates.length){showNoSynopsis(t('Aucune fiche encyclopédique correspondante trouvée.'));if(!paintStoreFacts())factState.textContent=t('Informations encyclopédiques indisponibles.');return;}
     const label=el('label','',t('Correspondance encyclopédique'));label.htmlFor='game-match';
     const select=el('select');select.id='game-match';select.setAttribute('aria-label',t('Correspondance encyclopédique'));select.append(new Option(t('Sélectionner le bon jeu…'),''));
     for(const item of candidates)select.append(new Option(decode(item.label)+(item.description?' · '+decode(item.description):''),item.id));
@@ -547,6 +562,7 @@ function detail(game){
   }
   dialog.showModal();dialog.scrollTop=0;
   readReferenceIndex().then(index=>{if(index&&still()){game.referenceMeta??=referenceFor(index,game.title);paintCover();paintHero();}});
+  if(game.external)storeLoader.hot().then(()=>{if(still()){annotateStore(game);paintCover();paintHero();}});
   (game.upcoming?Promise.resolve(game.upcomingMeta?.screenshots||[]):screenshotsFor(game)).then(pictures=>{
     if(!still())return;
     showGallery(galleryBody,game,pictures);
@@ -587,6 +603,7 @@ async function loadCovers(){const active=source;if(active===DEMO_SOURCE||!rows.l
   // The static reference index is shared across every source. It never waits on or
   // requests a third-party catalogue page; the source's own cover remains preferred.
   const referenceTask=readReferenceIndex();referenceTask.then(index=>{if(index&&source===active){for(const game of rows){if(!game.referenceMeta)game.referenceMeta=referenceFor(index,game.title);}paintVisibleCovers();}});
+  if(snapshot.some(g=>g.external))storeLoader.hot().then(()=>{if(source===active){for(const game of rows)annotateStore(game);paintVisibleCovers();}});
   if(!referenceIndex)await Promise.race([referenceTask,new Promise(resolve=>setTimeout(resolve,350))]);
   if(active!==source)return;
   const missing=snapshot.filter(g=>!g.external&&!coverUrls.has(coverKey(g))&&!coverCandidates(g).length&&!mediaPending.has(coverKey(g))&&Date.now()>=(mediaRetryAt.get(coverKey(g))||0));
