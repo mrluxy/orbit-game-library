@@ -7,12 +7,13 @@ export const feeds = [
 
 function clean(value){
   return decode(value).replace(/[™®]/g,'').replace(/^\s*#\d+\s+[–-]\s+/,'')
-    .replace(/\s*(?:\[|\()\s*(?:DODI|KaOs|Xatab|SteamRIP|Tiny ?Repacks|GOG|MULTI\d+|v\d|Build \d).*$/i,'')
-    .replace(/[\s.]+(?:v\d+\.\d|build[ .]\d+|MULTI\d+|REPACK-KaOs).*$/i,'')
-    .replace(/\s+[–—-]\s+(?:v\d|build \d|update \d).*$/i,'')
+    .replace(/\s*(?:\[|\()\s*(?:DODI|KaOs|Xatab|SteamRIP|Tiny ?Repacks|GOG|MULTI\d+|v\s*\d|Build\s+\d).*$/i,'')
+    .replace(/[\s.]+(?:v\s*\d+\.\d|build[ .]\d+|MULTI\d+|REPACK-KaOs).*$/i,'')
+    .replace(/\s+[–—-]\s+(?:v\s*\d|build\s+\d|update\s+\d|patch\s+(?:from|to|v?\s*\d)).*$/i,'')
     .replace(/\s+\+\s+(?:\d+\s+)?DLCs?\b.*$/i,'').trim();
 }
 const keyOf=value=>normalize(value).replace(/[’']/g,'').replace(/[^\p{L}\p{N}+]+/gu,' ').trim();
+export const canonicalTitle=title=>clean(title);
 export function identity(title){
   const cleaned=clean(title), base=keyOf(lookupTitle(cleaned));
   // Preserve distinct releases whose official identity can differ.
@@ -60,17 +61,18 @@ export function parseFeed(data){
 export function combine(groups){
   const games=new Map();let id=-1;
   // WordPress is the canonical provider for numeric IDs and original publication metadata.
+  const patchRelease=row=>/\s+[–—-]\s+patch\s+(?:from|to|v?\s*\d)/i.test(row.release||row.title);
   const ordered=[...groups].sort((a,b)=>Number(b.key==='wp')-Number(a.key==='wp'));
   for(const {key,name,rows} of ordered)for(const row of rows){
     const match=identity(row.title)||key+':'+row.id;
     let entry=games.get(match);
     if(!entry){
-      const game={...row,id:row.id??id--,external:key!=='wp',wpModified:key==='wp'?row.modified:null,wpDate:key==='wp'?row.date||'':'',match,variants:[],tags:[],tagNames:[]};
+      const game={...row,title:patchRelease(row)?clean(row.title):row.title,id:row.id??id--,external:key!=='wp',wpModified:key==='wp'?row.modified:null,wpDate:key==='wp'?row.date||'':'',wpPatch:key==='wp'&&patchRelease(row),match,variants:[],tags:[],tagNames:[]};
       entry={game,variants:new Map(),tags:new Set(),names:new Map()};games.set(match,entry);
     }
     const {game,tags,names,variants}=entry;
     // Select the latest real WordPress publication as representative, independently of other provider dates.
-    if(key==='wp'&&((row.date||'')>(game.wpDate||'')||((row.date||'')===(game.wpDate||'')&&(row.modified||'')>(game.wpModified||''))||(!game.wpDate&&game.external))){game.id=row.id;game.title=row.title;game.wpDate=row.date||'';game.wpModified=row.modified;game.external=false;game.categories=row.categories||[];}
+    if(key==='wp'&&((!patchRelease(row)&&game.wpPatch)||(patchRelease(row)===game.wpPatch&&((row.date||'')>(game.wpDate||'')||((row.date||'')===(game.wpDate||'')&&(row.modified||'')>(game.wpModified||''))))||game.external)){game.id=row.id;game.title=patchRelease(row)?clean(row.title):row.title;game.wpPatch=patchRelease(row);game.wpDate=row.date||'';game.wpModified=row.modified;game.external=false;game.categories=row.categories||[];}
     for(const tag of row.tags||[])if(Number.isSafeInteger(tag)&&tag>0)tags.add(tag);
     for(const name of row.tagNames||[])if(typeof name==='string'&&name.length<=60&&tagKey(name))names.set(tagKey(name),name);
     let variant=variants.get(key);if(!variant){variant={key,name,releases:new Map()};variants.set(key,variant)}

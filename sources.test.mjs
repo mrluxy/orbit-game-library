@@ -91,3 +91,9 @@ test('newest WP representative retains its own revision independently of other p
   const rows=[{id:1,title:'Example',date:'2020',modified:'2021',tags:[],categories:[]},{id:2,title:'Example',date:'2022',modified:'2023',tags:[],categories:[]}];
   const [game]=combine([{key:'wp',name:'WP',rows},{key:'other',name:'Other',rows:parseFeed({games:[{title:'Example v1.2',date:'2026-02-01'}]})}]);assert.equal(game.id,2);assert.equal(game.wpModified,'2023');assert.equal(game.variants[0].releases.length,2);
 });
+
+test('spaced version suffixes and explicit patch titles merge with the base game, not a sequel',()=>{
+  assert.equal(identity('Thronebreaker The Witcher Tales [v 1.0.0 + DLC]'),identity('Thronebreaker: The Witcher Tales'));
+  assert.equal(identity('The Witcher 3: Wild Hunt – Patch from 1.22 to 1.31'),identity('The Witcher 3: Wild Hunt'));
+  const [game]=combine([{key:'wp',name:'WP',rows:[{id:1,title:'Example',date:'2020',modified:'2020',tags:[],categories:[]},{id:2,title:'Example – Patch from 1 to 2',date:'2021',modified:'2021',tags:[],categories:[]}]}]);assert.equal(game.id,1);assert.equal(game.title,'Example');assert.equal(game.variants[0].releases.length,2);
+});
