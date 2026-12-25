@@ -1,0 +1,12 @@
+<!doctype html><meta charset=utf-8><title>Orbit · Diagnostic RSS</title><meta name=robots content=noindex><h1>Diagnostic des métadonnées</h1><button>Tester</button><main></main><script>
+document.querySelector('button').onclick=async function(){
+this.disabled=true;
+const feed="https://www.skidrowreloaded.com/feed/";
+await Promise.all(Object.entries({RSS:feed,RSS2JSON:"https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(feed),Orbit:"../../index.html"}).map(async ([name,url])=>{
+const p=document.createElement('p');document.querySelector('main').append(p);p.textContent=name+' …';
+try{const r=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(20000),referrerPolicy:'no-referrer'});const body=await r.text();let msg=r.status+' · '+body.length+' caractères';
+if(name==='RSS2JSON'){try{const j=JSON.parse(body);msg+=' · '+(j.items?.length??String(j.message).slice(0,200))}catch{}}
+if(name==='RSS')msg+=' · '+(body.match(/<item[ >]/gi)||[]).length+' articles';
+p.textContent=name+' · '+msg;}catch(e){p.textContent=name+' · '+e.message;}
+}));this.disabled=false;};
+</script>
