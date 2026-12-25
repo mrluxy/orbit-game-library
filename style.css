@@ -275,3 +275,6 @@ html[dir=rtl] .hero-orbit{right:auto;left:10%}
 .source-panel{margin-top:12px;justify-content:space-between;font-size:14px;overflow-wrap:anywhere}
 .source-count{display:inline-block;margin-top:6px;color:#c5afff}
 .nav[hidden],#live-toggle[hidden],.genre-wrap[hidden]{display:none}
+
+
+.source-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.source-release{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:8px 0;overflow-wrap:anywhere}.source-release+.source-release{border-top:1px solid #ffffff12}.source-release strong{min-width:0}.source-release .muted{flex-shrink:0}@media(max-width:650px){.source-release{flex-direction:column;gap:3px}}

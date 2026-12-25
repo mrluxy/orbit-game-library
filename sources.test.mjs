@@ -49,3 +49,45 @@ test('WordPress full pass, incremental refresh and incomplete response',async()=
   assert.deepEqual(updated.rows.map(r=>r.id),[3,2,1]);
   await assert.rejects(wordpressIndex('wp',()=>({data:[post(3)],pages:1,total:2}),null,()=>{}));
 });
+
+
+test('multi-source taxonomy is explicit, deduplicated and filterable',async()=>{
+  const {catalogueTaxonomy}=await import('./sources.mjs');
+  const groups=[{key:'wp',name:'WP',rows:[{id:1,title:'Example',date:'2020',tags:[7],categories:[]}]},
+    {key:'other',name:'Other',rows:parseFeed({games:[{title:'Example v1.2',genres:['role-playing video game','Action'],tags:['Action','https://invalid.example']},{title:'Second',tags:['Puzzle']},{title:'Unknown'}]})}];
+  const games=combine(groups);const terms=catalogueTaxonomy(games,[{id:7,name:'RPG'},{id:8,name:'Action'}]);
+  const rpg=terms.find(x=>x.name==='RPG'),action=terms.find(x=>x.name==='Action'),puzzle=terms.find(x=>x.name==='Puzzle'),unknown=terms.find(x=>x.name==='Genre non renseigné');
+  assert.deepEqual([rpg.count,action.count,puzzle.count,unknown.count],[1,1,1,1]);assert.equal(terms.length,4);
+  assert.deepEqual(localFilter(games,{genres:[rpg.id,action.id]}).map(x=>x.title),['Example']);
+  assert.equal(localFilter(games,{genres:[rpg.id,puzzle.id],genreMode:'or'}).length,2);
+  assert.equal(localFilter(games,{genres:[unknown.id]})[0].title,'Unknown');
+  assert.equal(catalogueTaxonomy(games,[{id:7,name:'RPG'},{id:8,name:'Action'}]).find(x=>x.name==='Puzzle').id,puzzle.id);
+});
+test('versions within the same source remain separately inspectable',()=>{
+  const rows=parseFeed({games:[{title:'Example v1.0',date:'2026-01-01'},{title:'Example v1.2',date:'2026-02-01'},{title:'Example v1.2',date:'2026-02-01'}]});
+  const [game]=combine([{key:'other',name:'Other',rows}]);assert.equal(game.variants.length,1);assert.equal(game.variants[0].releases.length,2);assert.equal(game.variants[0].release,'Example v1.2');
+  assert.notEqual(identity('Grand Theft Auto V (Legacy)'),identity('Grand Theft Auto V'));
+  assert.notEqual(identity('Grand Theft Auto V (Legacy)'),identity('Grand Theft Auto V (Enhanced)'));
+});
+test('first-party published seed avoids the cold full crawl and rejects corrupted or old snapshots',async()=>{
+  const {validatePublishedIndex,seededWordpressIndex}=await import('./sources.mjs');
+  const now=Date.now(),date=new Date(now).toISOString();const fixture={checkedAt:date,fullAt:date,posts:[{id:1,title:{rendered:'Example'},date,modified:date,tags:[],categories:[]}]};
+  let requests=0;const api=async()=>{requests++;throw Error('offline')};
+  const published=async()=>fixture;
+  const fresh=await seededWordpressIndex('wp',api,null,()=>{},published,{now});assert.equal(fresh.rows.length,1);assert.equal(requests,0);
+  const stale=await seededWordpressIndex('wp',api,null,()=>{},published,{now,force:true});assert.equal(stale.stale,true);assert.equal(requests,1);
+  assert.throws(()=>validatePublishedIndex({...fixture,posts:[fixture.posts[0],fixture.posts[0]]},now));
+  assert.throws(()=>validatePublishedIndex({...fixture,fullAt:new Date(now-86400001).toISOString()},now));
+});
+test('official Steam ranking includes only known unambiguous games and distinct editions',async()=>{
+  const {steamChartRows}=await import('./sources.mjs');
+  const games=combine([{key:'other',name:'Other',rows:parseFeed({games:[{title:'Example'},{title:'Grand Theft Auto V (Legacy)'},{title:'Grand Theft Auto V (Enhanced)'},{title:'Ambiguous'}]})}]);
+  const row=(name,appid,players)=>({popularity:{name,appid,players,peak24h:players,rank:1}});
+  const snapshot={rows:[row('Example',3,20),row('Grand Theft Auto V (Enhanced)',4,30),row('Ambiguous',5,90),row('Ambiguous',6,100)]};
+  assert.deepEqual(steamChartRows(games,snapshot,'popular-desc').map(x=>x.popularity.appid),[4,3]);
+});
+
+test('newest WP representative retains its own revision independently of other providers',()=>{
+  const rows=[{id:1,title:'Example',date:'2020',modified:'2021',tags:[],categories:[]},{id:2,title:'Example',date:'2022',modified:'2023',tags:[],categories:[]}];
+  const [game]=combine([{key:'wp',name:'WP',rows},{key:'other',name:'Other',rows:parseFeed({games:[{title:'Example v1.2',date:'2026-02-01'}]})}]);assert.equal(game.id,2);assert.equal(game.wpModified,'2023');assert.equal(game.variants[0].releases.length,2);
+});

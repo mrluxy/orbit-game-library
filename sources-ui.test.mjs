@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+assert.doesNotMatch(readFileSync(new URL('./index.html',import.meta.url),'utf8'),/type="file"|import-json/);
 const ids=new Map();
 class E {
  constructor(name){this.textContent='';this.firstChild={};this.name=name;this.children=[];this.classList={toggle(){},add(){},remove(){}};this.style={setProperty(){}};this.dataset={};this.value='';this.events={};this.files=[];}
@@ -19,9 +21,9 @@ class E {
 const $=id=>{if(!ids.has(id))ids.set(id,new E(id));return ids.get(id)};
 globalThis.document=Object.assign(new E(),{documentElement:{},getElementById:$,createTreeWalker:()=>({nextNode(){}}),createElement:k=>new E(k),createDocumentFragment:()=>new E(),createTextNode:t=>t,hidden:true});
 globalThis.window=new E();globalThis.NodeFilter={SHOW_TEXT:4};
-const store=new Map([['orbit.visibleSources','["dodi","xatab"]'],['orbit.language','"fr"']]);
+const store=new Map([['orbit.visibleSources','["dodi","xatab"]'],['orbit.language','fr']]);
 globalThis.localStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
-globalThis.fetch=async url=>new Response(JSON.stringify({downloads:[{title:'Hades',fileSize:'3 GB'}]}));
+globalThis.fetch=async url=>new Response(JSON.stringify({downloads:[{title:'Hades',fileSize:'3 GB',genres:['Action']}]}));
 $('sort').value='date-desc';
 await import('./app.mjs');
 const wait=()=>new Promise(r=>setTimeout(r,40));
@@ -29,6 +31,9 @@ await wait();
 console.log($('status').textContent,$('connection').textContent);
 const cards=$('catalog').children[0].children;
 assert.equal(cards.length,1);
+assert.equal($('metric-tags').textContent,'1');
+assert.equal($('metric-label').textContent,'JEUX UNIQUES');
+assert.equal($('genre-options').children[0].children[1].textContent,'Action');
 const card=cards[0];
 card.children.at(-1).events.click({stopPropagation(){}});
 assert.equal($('fav-count').textContent,'1');
@@ -63,3 +68,4 @@ assert.equal($('connection').textContent,'2 / 2 sources');
 assert.equal($('catalog').children[0].children.length,1);
 assert.equal($('fav-count').textContent,'1');
 console.log('WP + JSON OK');
+

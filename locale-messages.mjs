@@ -2679,5 +2679,22 @@ export const MESSAGES={
 "Fonte: descrição original",
 "المصدر: الوصف الأصلي",
 "উৎস: মূল বিবরণ"
-]
+],
+"Sources":["Sources", "स्रोत", "Mga source", "Fontes", "المصادر", "উৎস"],
+"Sources visibles":["Visible sources", "दिखने वाले स्रोत", "Mga nakikitang source", "Fontes visíveis", "المصادر الظاهرة", "দৃশ্যমান উৎস"],
+"Tags connus et genres non renseignés":["Known tags and unspecified genres", "ज्ञात टैग और अज्ञात शैलियाँ", "Mga kilalang tag at genre na hindi tinukoy", "Tags conhecidas e gêneros não informados", "الوسوم المعروفة والأنواع غير المحددة", "পরিচিত ট্যাগ ও অনির্দিষ্ট ঘরানা"],
+"Genre non renseigné":["Genre not specified", "शैली नहीं बताई गई", "Hindi tinukoy ang genre", "Gênero não informado", "النوع غير محدد", "ঘরানা উল্লেখ করা হয়নি"],
+"JEUX UNIQUES":["UNIQUE GAMES", "अलग-अलग गेम", "MGA NATATANGING LARO", "JOGOS ÚNICOS", "ألعاب فريدة", "স্বতন্ত্র গেম"],
+"Après regroupement des sources":["After merging sources", "स्रोतों को मिलाने के बाद", "Pagkatapos pagsamahin ang mga source", "Após combinar as fontes", "بعد دمج المصادر", "উৎসগুলো একত্র করার পরে"],
+"Index publié":["Published index", "प्रकाशित इंडेक्स", "Nailathalang index", "Índice publicado", "الفهرس المنشور", "প্রকাশিত সূচি"],
+"Index WordPress":["WordPress index", "WordPress इंडेक्स", "WordPress index", "Índice WordPress", "فهرس WordPress", "WordPress সূচি"],
+"À jour":["Up to date", "अप-टू-डेट", "Napapanahon", "Atualizado", "محدّث", "হালনাগাদ"],
+"Ancien cache":["Stale cache", "पुराना कैश", "Lumang cache", "Cache antigo", "ذاكرة مؤقتة قديمة", "পুরোনো ক্যাশ"],
+"Réseau ou CORS":["Network or CORS", "नेटवर्क या CORS", "Network o CORS", "Rede ou CORS", "الشبكة أو CORS", "নেটওয়ার্ক বা CORS"],
+"Synchronisation des catalogues…":["Syncing catalogues…", "कैटलॉग सिंक हो रहे हैं…", "Sini-sync ang mga katalogo…", "Sincronizando catálogos…", "جارٍ مزامنة الفهارس…", "ক্যাটালগ সিঙ্ক হচ্ছে…"],
+"sources":["sources", "स्रोत", "mga source", "fontes", "مصادر", "উৎস"],
+"Sélectionne au moins une source.":["Select at least one source.", "कम से कम एक स्रोत चुनें।", "Pumili ng kahit isang source.", "Selecione pelo menos uma fonte.", "اختر مصدرًا واحدًا على الأقل.", "অন্তত একটি উৎস নির্বাচন করুন।"],
+"Seules les métadonnées sont conservées. Cache de 30 min par source. L’index publié accélère le chargement du catalogue principal.":["Only metadata is retained. 30-minute cache per source. The published index speeds up the main catalogue.", "केवल मेटाडेटा रखा जाता है। प्रति स्रोत 30 मिनट का कैश। प्रकाशित इंडेक्स मुख्य कैटलॉग को तेज़ करता है।", "Metadata lamang ang iniimbak. 30 minutong cache bawat source. Pinapabilis ng nailathalang index ang pangunahing katalogo.", "Apenas os metadados são mantidos. Cache de 30 min por fonte. O índice publicado acelera o catálogo principal.", "يُحتفظ بالبيانات الوصفية فقط. ذاكرة مؤقتة لمدة 30 دقيقة لكل مصدر. يسرّع الفهرس المنشور تحميل الفهرس الرئيسي.", "শুধু মেটাডেটা সংরক্ষণ করা হয়। প্রতি উৎসে ৩০ মিনিটের ক্যাশ। প্রকাশিত সূচি মূল ক্যাটালগ দ্রুত লোড করে।"],
+"Les genres connus sont fusionnés ; les jeux sans genre restent identifiables. Les actualités et classements de la source restent liés au catalogue principal.":["Known genres are merged; games without genre data remain identifiable. Source news and rankings remain tied to the main catalogue.", "ज्ञात शैलियाँ मिलाई जाती हैं; अज्ञात शैली वाले गेम भी दिखाई देते हैं। स्रोत की खबरें और रैंकिंग मुख्य कैटलॉग से जुड़ी हैं।", "Pinagsasama ang mga kilalang genre; makikilala pa rin ang mga larong walang genre. Ang balita at ranggo ng source ay para sa pangunahing katalogo.", "Os gêneros conhecidos são combinados; jogos sem gênero continuam identificáveis. Notícias e rankings da fonte permanecem ligados ao catálogo principal.", "تُدمج الأنواع المعروفة، وتظل الألعاب بلا نوع قابلة للتحديد. ترتبط أخبار المصدر وتصنيفاته بالفهرس الرئيسي.", "পরিচিত ঘরানা একত্র করা হয়; ঘরানাহীন গেমও চিহ্নিত থাকে। উৎসের খবর ও র‌্যাঙ্কিং মূল ক্যাটালগের সঙ্গে যুক্ত থাকে।"],
+"Classement Steam · jeux identifiés uniquement":["Steam ranking · identified games only", "Steam रैंकिंग · केवल पहचाने गए गेम", "Steam ranking · mga natukoy na laro lamang", "Ranking Steam · apenas jogos identificados", "تصنيف Steam · الألعاب المطابقة فقط", "Steam র‌্যাঙ্কিং · শুধু শনাক্ত গেম"]
 };
