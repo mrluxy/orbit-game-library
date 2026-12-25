@@ -1,7 +1,8 @@
 import {feeds,identity,parseFeed,combine,catalogueTaxonomy,steamChartRows,wordpressIndex,seededWordpressIndex,cachedReader} from './sources.mjs?v=7.2';
 import {buildReferenceIndex,referenceFor,enrichFromReference,officialCoverURLs,decodeReferenceResponse} from './reference-metadata.mjs?v=7.2';
-import {createStoreLoader,fetchStorePart,enrichFromStore,storeCovers} from './steam-metadata.mjs?v=7.4';
-import {locale,wikiLanguage,t,initLocale} from './i18n.mjs?v=7.4';
+import {createStoreLoader,fetchStorePart,enrichFromStore,storeCovers} from './steam-metadata.mjs?v=7.5';
+import {buildConsoleIndex,enrichConsoleGenres,consoleTitles,consoleGenres} from './console-metadata.mjs?v=7.5';
+import {locale,wikiLanguage,t,initLocale} from './i18n.mjs?v=7.5';
 import {PAGE_SIZE,DEFAULT_SOURCE,DEMO_SOURCE,validateSource,decode,normalize,parsePost,parseTerm,unique,queryPosts,localFilter,isAnnouncement,demoRows,tagsDemo,safeImageUrl,lookupTitle,sortTags,screenshotPair,storefrontLinks,publicGameLinks,safeMicrotrailer,inspectVideoOnlyWebm,sourceArticleUrl,headingParts,pickBackdrop,safePublishedStatsImage,suggestGameMatch,announcementCategoryIds,postIsNews} from './catalog.mjs?v=7.2';
 import {DATA_URL,MAX_AGE_MS,validateSnapshot,popularityRows} from './popularity.mjs?v=5.2';
 import {validateSourceSnapshot,sourcePopularityRows,eligibleSourceRows,sourceGameRank,sourceRankMap} from './source-popularity.mjs?v=5.5';
@@ -22,8 +23,22 @@ const states=new Map();
 let joined=null,joining=null,joinedTags=[],wpTerms=[],termsPending=null;
 let referenceIndex=null,referenceRequest=null,referenceRetryAt=0;
 const storeLoader=createStoreLoader({fetchPart:fetchStorePart});let storeLoadState='idle';
+let consoleIndex=null,consoleRequest=null,consoleRetryAt=0,consoleBusy=false,consoleTimer=null;
+const savedConsole=load('consoleGenres.v1',{});const consoleCache=savedConsole&&typeof savedConsole==='object'&&!Array.isArray(savedConsole)?savedConsole:{};
+function readConsoleIndex(){if(consoleIndex)return Promise.resolve(consoleIndex);if(consoleRequest)return consoleRequest;if(Date.now()<consoleRetryAt)return Promise.resolve(null);consoleRequest=fetch('./console-genre-reference.json?v=7.5',{credentials:'omit',cache:'force-cache',signal:AbortSignal.timeout(10000)}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(data=>consoleIndex=buildConsoleIndex(data)).catch(()=>{consoleRetryAt=Date.now()+300000;return null;}).finally(()=>consoleRequest=null);return consoleRequest;}
+function annotateConsole(game){if(game.upcoming)return;const local=consoleIndex?enrichConsoleGenres(game,consoleIndex):[],key=game.match||identity(game.title),saved=consoleCache[key];if(!local.length&&saved?.names?.length&&Date.now()-saved.at<30*86400000&&saved.at<=Date.now())game.tagNames=[...new Set([...(game.tagNames||[]),...saved.names.filter(x=>typeof x==='string'&&x.length<=80&&!/[<>:]/.test(x))])];}
+// Exact, batched, CC0 genre lookups for the visible gaps only. No cover is guessed
+// for a console game without an independently identified official storefront.
+function queueConsoleGaps(){clearTimeout(consoleTimer);if(!multi()||document.hidden||editorial(view)||storeLoadState!=='complete'||consoleBusy)return;const token=generation;consoleTimer=setTimeout(()=>fillConsoleGaps(token),900);}
+async function fillConsoleGaps(token){if(consoleBusy||token!==generation||document.hidden)return;let budget=load('consoleLookupBudget',{day:'',count:0}),day=new Date().toISOString().slice(0,10);if(!budget||budget.day!==day||!Number.isSafeInteger(budget.count))budget={day,count:0};if(budget.count>=5)return;
+ const games=rows.filter(g=>!g.upcoming&&!g.tagNames?.length&&!g.tags?.some(id=>id!==Number.MAX_SAFE_INTEGER)&&(!consoleCache[g.match||identity(g.title)]||Date.now()-consoleCache[g.match||identity(g.title)].at>86400000)).slice(0,12);if(!games.length)return;
+ const titles=[...new Set(games.flatMap(g=>consoleTitles(g.title)).filter(name=>name&&name.length<=150&&!/[<>]/.test(name)))].slice(0,30);if(!titles.length)return;consoleBusy=true;budget.count++;save('consoleLookupBudget',budget);
+ try{const values=titles.map(name=>JSON.stringify(name)+'@en').join(' ');const query='SELECT ?game ?title ?genre WHERE { VALUES ?title { '+values+' } ?game rdfs:label ?title ; wdt:P31 wd:Q7889 ; wdt:P136 ?g . ?g rdfs:label ?genre . FILTER(LANG(?genre)="en") } LIMIT 300';const url=new URL('https://query.wikidata.org/sparql');url.search=new URLSearchParams({query,format:'json'});const res=await fetch(url,{credentials:'omit',headers:{Accept:'application/sparql-results+json'},signal:AbortSignal.timeout(12000)});if(!res.ok)throw Error('HTTP '+res.status);const data=await res.json(),grouped=new Map();for(const b of data.results?.bindings||[]){const title=b.title?.value,qid=b.game?.value?.split('/').pop(),genre=b.genre?.value;if(!titles.includes(title)||!/^Q\d+$/.test(qid||'')||typeof genre!=='string'||genre.length>80||/[<>:]/.test(genre))continue;const key=title+'|'+qid;let entry=grouped.get(key);if(!entry){entry=[title,qid,[]];grouped.set(key,entry);}entry[2].push(genre);}const index=buildConsoleIndex({version:1,source:'Wikidata CC0',rows:[...grouped.values()]});for(const game of games){const key=game.match||identity(game.title);consoleCache[key]={at:Date.now(),names:consoleGenres(index,game.title)};}const keys=Object.keys(consoleCache).sort((a,b)=>consoleCache[b].at-consoleCache[a].at);for(const key of keys.slice(500))delete consoleCache[key];save('consoleGenres.v1',consoleCache);if(token===generation&&joined){annotateAllGames(referenceIndex);if(!loading&&!editorial(view))void loadPage();}}
+ catch{for(const game of games)consoleCache[game.match||identity(game.title)]={at:Date.now(),names:[]};save('consoleGenres.v1',consoleCache);}finally{consoleBusy=false;}
+}
+
 function annotateStore(game){if(!game||game.upcoming)return null;return enrichFromStore(game,storeLoader.index);}
-function annotateAllGames(index){if(!joined)return;for(const game of joined){annotateStore(game);if(index)annotateReference(game,index);applyVerifiedMetadata(game);}joinedTags=catalogueTaxonomy(joined,wpTerms);}
+function annotateAllGames(index){if(!joined)return;for(const game of joined){annotateStore(game);if(index)annotateReference(game,index);annotateConsole(game);applyVerifiedMetadata(game);}joinedTags=catalogueTaxonomy(joined,wpTerms);}
 function refreshStoreMetadata(revision){if(revision!==statesRevision||!joined)return;annotateAllGames(referenceIndex);if(!loading&&!editorial(view)&&view!=='stats')void loadPage();}
 
 const coverFailures=new Map(),mediaPending=new Map(),mediaRetryAt=new Map();
@@ -122,6 +137,7 @@ async function loadCombined(force){
   const referenceTask=readReferenceIndex();
   if(storeLoadState!=='complete')storeLoadState='loading';
   const storeTask=storeLoader.hot();
+  const consoleTask=readConsoleIndex();
   const signal=indexController.signal;
   const list=[{key:'wp',name:active===DEFAULT_SOURCE?'FitGirl':new URL(active).hostname,url:active},...feeds].filter(f=>visible.has(f.key));
   const results=await Promise.all(list.map(async f=>{
@@ -166,9 +182,10 @@ async function loadCombined(force){
   annotateAllGames(referenceIndex);
   if(!hotReady)storeTask.then(()=>refreshStoreMetadata(revision));
   if(!referenceIndex)referenceTask.then(index=>{if(index)refreshStoreMetadata(revision);});
+  if(!consoleIndex)consoleTask.then(index=>{if(index)refreshStoreMetadata(revision);});
   // The full independent catalogue is loaded once in the background. Every source
   // gets the same coverage; disabling the WordPress provider never disables this path.
-  storeTask.then(()=>revision===statesRevision&&joined?.length?storeLoader.cold():null).then(index=>{if(index){storeLoadState=[...Array.from({length:3},(_,n)=>'hot-'+n),...Array.from({length:12},(_,n)=>'cold-'+n)].every(name=>index.hasPart(name))?'complete':'partial';refreshStoreMetadata(revision);}});
+  storeTask.then(()=>revision===statesRevision&&joined?.length?storeLoader.cold():null).then(index=>{if(index){storeLoadState=['official-supplement',...Array.from({length:3},(_,n)=>'hot-'+n),...Array.from({length:12},(_,n)=>'cold-'+n)].every(name=>index.hasPart(name))?'complete':'partial';refreshStoreMetadata(revision);}});
   // A favorite first saved from JSON can gain a WordPress id later.
   let changed=false;
   for(const game of joined){
@@ -614,7 +631,7 @@ async function loadCovers(){const active=source;if(active===DEMO_SOURCE||!rows.l
     while(coverUrls.size>500){const key=coverUrls.keys().next().value;coverUrls.delete(key);mediaGallery.delete(key);previews.delete(key);articleUrls.delete(key);publishedStatsImages.delete(key);}
   }catch(e){if(!signal.aborted)for(const key of keys)mediaRetryAt.set(key,Date.now()+60000);}finally{for(const key of keys)if(mediaPending.get(key)===task)mediaPending.delete(key);while(mediaRetryAt.size>1000)mediaRetryAt.delete(mediaRetryAt.keys().next().value);if(source===active)paintVisibleCovers();}})();for(const key of keys)mediaPending.set(key,task);await task;
 }
-function render(){const fragment=document.createDocumentFragment();for(const game of rows)fragment.append(view==='news'?makeNewsCard(game):makeCard(game));$('catalog').replaceChildren(fragment);$('result-count').textContent=(cached?t('Cache · '):'')+fmt.format(total)+(view==='favorites'?t(' favoris'):view==='news'?t(' actualités et annonces'):view==='upcoming'?t(' titres annoncés'):t(' résultats API/local'))+' · '+fmt.format(rows.length)+t(' affichés');if(rankedSort(prefs())&&(popularitySnapshot||sourceSnapshot))$('result-count').textContent=fmt.format(total)+t(' fiches classées · ')+fmt.format(rows.length)+t(' affichées');$('page-label').textContent=t('Page')+` ${fmt.format(page)} / ${fmt.format(totalpages)}`;$('prev').disabled=loading||page<=1;$('next').disabled=loading||page>=totalpages;if(!rows.length&&!loading&&!$('status').textContent)showStatus(t('Aucun résultat sur cette page. Essaie un autre filtre ou passe à la suivante.'));metrics();updateMode();if(!loading){loadCovers();renderSuggestions();queueReferenceGaps();if(pendingLive||pendingNews)setTimeout(maybeApplyLive,0);}}
+function render(){const fragment=document.createDocumentFragment();for(const game of rows)fragment.append(view==='news'?makeNewsCard(game):makeCard(game));$('catalog').replaceChildren(fragment);$('result-count').textContent=(cached?t('Cache · '):'')+fmt.format(total)+(view==='favorites'?t(' favoris'):view==='news'?t(' actualités et annonces'):view==='upcoming'?t(' titres annoncés'):t(' résultats API/local'))+' · '+fmt.format(rows.length)+t(' affichés');if(rankedSort(prefs())&&(popularitySnapshot||sourceSnapshot))$('result-count').textContent=fmt.format(total)+t(' fiches classées · ')+fmt.format(rows.length)+t(' affichées');$('page-label').textContent=t('Page')+` ${fmt.format(page)} / ${fmt.format(totalpages)}`;$('prev').disabled=loading||page<=1;$('next').disabled=loading||page>=totalpages;if(!rows.length&&!loading&&!$('status').textContent)showStatus(t('Aucun résultat sur cette page. Essaie un autre filtre ou passe à la suivante.'));metrics();updateMode();if(!loading){loadCovers();renderSuggestions();queueReferenceGaps();queueConsoleGaps();if(pendingLive||pendingNews)setTimeout(maybeApplyLive,0);}}
 function stats(){const panel=$('statistics');panel.replaceChildren();panel.append(el('h2','',t('Tags les plus représentés')),el('p','muted',t('Nombre de publications par tag. Une entrée peut avoir plusieurs tags ; les sommes ne sont pas un nombre de jeux uniques.')));const top=sortTags(tags,'popular').slice(0,20);const max=Math.max(1,...top.map(x=>x.count));for(const t of top){const row=el('div','stat-row');const bar=el('div','bar');const width=el('i');width.style.width=`${Math.max(0,Math.min(100,t.count/max*100))}%`;bar.append(width);row.append(el('span','',termMap().get(t.id)||t.name),bar,el('strong','',fmt.format(t.count)));panel.append(row);}if(!top.length)panel.append(el('p','muted',t('Aucun tag disponible. Connectez une source ou rafraîchissez.')));}
 async function fetchJSON(url,signal){const res=await fetch(url,{credentials:'omit',signal:AbortSignal.any([signal,AbortSignal.timeout(18000)]),headers:{Accept:'application/json'}});if(!res.ok){const error=new Error(`HTTP ${res.status}`);error.status=res.status;throw error;}const data=await res.json();if(!Array.isArray(data))throw new Error('Réponse API inattendue');return {data,total:Number(res.headers.get('X-WP-Total')??data.length),pages:Number(res.headers.get('X-WP-TotalPages')??1)};}
 // Single-source mode retains its small cache of requested pages.
