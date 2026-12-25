@@ -16,7 +16,7 @@ Orbit est une interface indépendante de découverte et de consultation de **mé
 
 ## Fonctionnalités
 
-- **Bibliothèque** : grille et liste, jaquettes, recherche avec suggestions, filtres de genres combinables ET/OU, tri et pagination.
+- **Bibliothèque** : cartes verticales, liste et bento, jaquettes, recherche avec suggestions, filtres de genres combinables ET/OU, tri et pagination.
 - **Fiches détaillées** : bandeau cinématique aléatoire, synopsis, genres, informations éditeur, galerie de captures et liens vers les boutiques officielles.
 - **Favoris locaux** : préférences et favoris conservés dans le navigateur, sans compte.
 - **Nouveautés en direct** : actualisation lorsque l'onglet est visible, sans perturber la lecture d'une fiche.
@@ -41,7 +41,7 @@ python3 -m http.server 8000
 
 Ouvrir [localhost:8000](http://localhost:8000). Sous Windows, utiliser éventuellement `py -m http.server 8000`.
 
-Aucun paquet, compte ou clé n'est requis pour l'interface. Une connexion internet est nécessaire pour les données et illustrations externes. Le menu **Source et préférences** permet de choisir le mode démo ou une API REST WordPress publique dont l'utilisation est autorisée et compatible CORS.
+Aucun paquet, compte ou clé n'est requis pour l'interface. Une connexion internet est nécessaire pour les données et illustrations externes. Le menu **Préférences** permet de choisir le catalogue principal ou le mode démo. Trois affichages sont disponibles : cartes verticales, liste et bento.
 
 ## Architecture et tests
 

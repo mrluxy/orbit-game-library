@@ -10,7 +10,7 @@
     <a href="README.fr.md"><img src="https://img.shields.io/badge/FRAN%C3%87AIS-29243C?style=for-the-badge&logoColor=white" alt="Lire en français"></a>
   </p>
   <p>
-    <img src="https://img.shields.io/badge/Interface-v0.7.6-8E72ED?style=flat-square" alt="Interface v0.7.6">
+    <img src="https://img.shields.io/badge/Interface-v0.7.7-8E72ED?style=flat-square" alt="Interface v0.7.7">
     <img src="https://img.shields.io/badge/JavaScript-native-F7DF1E?style=flat-square&logo=javascript&logoColor=black" alt="Vanilla JavaScript">
     <img src="https://img.shields.io/badge/GitHub_Pages-live-69D5B4?style=flat-square&logo=githubpages&logoColor=white" alt="Live on GitHub Pages">
     <img src="https://img.shields.io/badge/Account-not_required-302D41?style=flat-square" alt="No account required">
@@ -43,7 +43,7 @@ It is **not a game launcher, installer, download client or file-sharing service*
 
 | Explore | Make it yours |
 | --- | --- |
-| **Game catalogue** — responsive grid and list views, pagination and cover art. | **Local favorites** — save games in your browser with no account. |
+| **Game catalogue** — responsive vertical cards, list and bento views, pagination and cover art. | **Local favorites** — save games in your browser with no account. |
 | **Smart search** — title suggestions, combined genres (AND / OR) and multiple sorting modes. | **Cinematic details** — random visual backdrops, summaries, screenshots and game facts. |
 | **Live updates** — visible-tab monitoring, without interrupting an open game detail. | **Upcoming titles** — separate announced games from published catalogue entries. |
 | **News & announcements** — editorial publications in their own section. | **Popularity** — distinct source-reported counters and Steam player charts. |
@@ -73,7 +73,7 @@ python3 -m http.server 8000
 
 Open [localhost:8000](http://localhost:8000). On Windows, `py -m http.server 8000` works as well.
 
-Use **Source et préférences** to switch to demo mode or configure an authorized, CORS-compatible WordPress REST API. An internet connection is required for external metadata and artwork.
+Use **Preferences** to switch between the main catalogue and demo mode. Choose vertical cards, list or bento. An internet connection is required for external metadata and artwork.
 
 ## How it works
 

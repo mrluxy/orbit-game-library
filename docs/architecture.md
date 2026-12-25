@@ -36,7 +36,7 @@ python3 -m unittest discover -s scripts -p 'test_*.py'
 
 The test suite covers metadata parsing, title matching, genre expressions, ranking freshness, cache sharing and failure handling, visible-tab monitoring, upcoming lists, source URL validation and media checks.
 
-For UI validation, open the deployed application and check catalogue grid/list, a search with multiple genres, game details, announcements, upcoming titles, and the [responsive preview](https://mrluxy.github.io/orbit-game-library/tests/mobile-preview.html).
+For UI validation, open the deployed application and check catalogue vertical cards, list and bento, a search with multiple genres, game details, announcements, upcoming titles, and the [responsive preview](https://mrluxy.github.io/orbit-game-library/tests/mobile-preview.html).
 
 ## Deployment
 

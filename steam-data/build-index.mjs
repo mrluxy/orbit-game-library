@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Factual projection from Game Gauntlets by leinstay (GPL-3.0 data compilation).
 // Run manually with a verified release bundle; no source catalogue or game files queried.
-import fs from 'node:fs';import path from 'node:path';import {gunzipSync,gzipSync} from 'node:zlib';import {identity} from '../sources.mjs';import {normalize} from '../catalog.mjs';
+import fs from 'node:fs';import path from 'node:path';import {gunzipSync,gzipSync} from 'node:zlib';import {identity} from '../game-identity.mjs';import {normalize} from '../catalog.mjs';
 const input=process.argv[2];if(!input)throw Error('Usage: node steam-data/build-index.mjs <release.json.gz> <snapshot-date>');const date=process.argv[3]||'2026-12-24';
 const list=JSON.parse(gunzipSync(fs.readFileSync(input)));const names=[],tagIds=new Map(),exactKeys=new Map(),baseKeys=new Map(),rows=[];
 const norm=s=>normalize(s).replace(/[™®©]/g,'').replace(/[’']/g,'').replace(/[^\p{L}\p{N}+]+/gu,' ').trim();

@@ -28,8 +28,3 @@ test('translation preserves whitespace, unknown source data and French original'
  assert.equal(translate('Source: an unknown title','ar'),'Source: an unknown title');
  assert.equal(translate('Date non renseignée','fr'),'Date non renseignée');
 });
-
-test('new catalogue source controls have explicit translations in every locale',async()=>{
-  const {MESSAGES}=await import('./locale-messages.mjs');
-  for(const key of ['Sources visibles','Genre non renseigné','JEUX UNIQUES','Après regroupement des sources','Synchronisation des catalogues…','Sélectionne au moins une source.'])assert.equal(MESSAGES[key].filter(Boolean).length,6,key);
-});

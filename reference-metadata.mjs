@@ -1,5 +1,5 @@
 // Independently licensed reference: Wikidata structured metadata (CC0).
-import {identity,canonicalTitle} from './sources.mjs?v=7.2';
+import {identity,canonicalTitle} from './game-identity.mjs?v=7.2';
 import {normalize} from './catalog.mjs?v=7.2';
 const validApp=id=>Number.isSafeInteger(id)&&id>0&&id<1e9;
 const normalized=value=>normalize(value).replace(/[’']/g,'').replace(/[^\p{L}\p{N}+]+/gu,' ').trim();

@@ -1,5 +1,5 @@
 // Independent, factual metadata from the licensed Game Gauntlets data snapshot.
-import {canonicalTitle,identity} from './sources.mjs?v=7.4';
+import {canonicalTitle,identity} from './game-identity.mjs?v=7.4';
 import {normalize} from './catalog.mjs?v=7.4';
 import {referenceGenres,decodeReferenceResponse,officialCoverURLs} from './reference-metadata.mjs?v=7.4';
 export const STEAM_SNAPSHOT='2026-12-24';
